@@ -6,7 +6,8 @@ RUN apk add --no-cache python3 make g++
 
 WORKDIR /app
 
-COPY website/* /app
+# Copy the folder as it is (website/* would empty every subfolder into /app, losing e.g. openapi/)
+COPY website/ /app
 RUN npm install
 ENV NUXT_PUBLIC_OPEN_FETCH_API_BASE_URL="/api/"
 RUN npm run generate
