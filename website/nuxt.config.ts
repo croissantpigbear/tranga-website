@@ -8,7 +8,8 @@ export default defineNuxtConfig({
     devServer: { host: '127.0.0.1' },
     openFetch: {
         clients: {
-            api: { baseURL: '', schema: 'https://raw.githubusercontent.com/C9Glax/tranga/refs/heads/testing/API/openapi/API_v2.json' },
+            // The API's description, kept in this repository so builds don't depend on another project's files
+            api: { baseURL: '', schema: './openapi/API_v2.json' },
         },
     },
     vite: { plugins: [tailwindcss()] },

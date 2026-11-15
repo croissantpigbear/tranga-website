@@ -103,8 +103,15 @@ Changes save immediately; no restart needed.
 | **Network** | FlareSolverr and the browser identity Tranga uses |
 | **Login** | Switch the optional login on or off, change user name and password, make an API key for other apps |
 | **Notifications** | Add, test and remove Gotify, Ntfy, Pushover or any webhook |
-| **Maintenance** | Daily backup status, **download or restore a settings backup**, remove search leftovers, clear the activity log |
+| **Maintenance** | Daily backup status, **download or restore a settings backup**, **export the series list** (CSV), remove search leftovers, clear the activity log |
 | **Stats** | Your library in numbers, and disk use |
+
+### Add from a list
+
+Add many series at once from a CSV file or a pasted list: links, titles, a spreadsheet of your own, or a list exported
+from Tranga (Settings → Maintenance). It shows a preview first, with problems marked. The import then runs in the
+background with a progress bar and a result for each row (added, already in Tranga, or not added and why). The rows that
+weren't added can be downloaded to fix and try again. Open it from **Add manga → Add from a list**.
 
 ### Import existing folders
 

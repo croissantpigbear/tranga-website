@@ -3,6 +3,13 @@
         <template #title>
             <p class="text-2xl font-semibold">Add manga</p>
         </template>
+        <template #actions>
+            <UTooltip text="Add many series at once from a CSV list or a list of links">
+                <UButton variant="outline" color="neutral" icon="i-lucide-list-plus" to="/import-list?return=/search">
+                    <span class="max-sm:hidden">Add from a list</span>
+                </UButton>
+            </UTooltip>
+        </template>
         <div class="max-w-6xl mx-auto w-full flex flex-col gap-4 pb-10">
             <UAlert
                 v-if="importInto"
