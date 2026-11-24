@@ -60,6 +60,51 @@
                     </template>
                 </p>
             </div>
+
+            <!-- Scheduled update of recently downloaded chapters -->
+            <div v-if="recent" class="rounded-lg bg-elevated p-3 flex flex-col gap-3">
+                <div>
+                    <p class="font-medium">Keep recent chapters up to date</p>
+                    <p class="text-sm text-muted">
+                        Series details (AniList, MangaUpdates, …) often arrive or change after a chapter has downloaded. This rewrites the
+                        metadata in recently downloaded chapters on a schedule, so Kavita and Komga show the latest details.
+                    </p>
+                </div>
+                <div class="flex flex-row flex-wrap items-center gap-x-6 gap-y-2">
+                    <USwitch v-model="recentEnabled" label="Update recent chapters automatically" :disabled="!status.enabled" @update:model-value="saveRecent" />
+                    <div class="flex flex-row items-center gap-2 text-sm">
+                        <span>Chapters downloaded in the last</span>
+                        <UInputNumber
+                            v-model="recentDays"
+                            :min="1"
+                            :max="30"
+                            size="sm"
+                            class="w-24"
+                            :disabled="!status.enabled"
+                            @update:model-value="saveRecentSoon" />
+                        <span>{{ recentDays === 1 ? 'day' : 'days' }}</span>
+                    </div>
+                    <SettingsSaveStatus :state="recentSave.state.value" :error="recentSave.error.value" />
+                </div>
+                <div class="flex flex-row flex-wrap items-center gap-2 text-sm">
+                    <span class="text-muted grow">
+                        Runs every {{ everyText(recent.intervalMinutes) }}<template v-if="recentEnabled">, next {{ formatDate(recent.nextRunUtc) }}</template>.
+                        <template v-if="recent.lastRunUtc && recentEnabled">
+                            Last run {{ formatDate(recent.lastRunUtc) }}: {{ recent.lastCount }} {{ recent.lastCount === 1 ? 'chapter' : 'chapters' }}.
+                        </template>
+                        <NuxtLink to="/settings#schedules" class="underline">Change how often</NuxtLink>
+                    </span>
+                    <UButton
+                        size="sm"
+                        variant="soft"
+                        icon="i-lucide-play"
+                        :disabled="!recentEnabled || !status.enabled"
+                        loading-auto
+                        @click="runRecentNow">
+                        Run now
+                    </UButton>
+                </div>
+            </div>
         </template>
 
         <ConfirmDialog
@@ -134,6 +179,65 @@ async function rewriteAll() {
     await load();
     // The worker may take a moment to register as running
     if (!status.value?.running) timer = setTimeout(load, 1500);
+}
+
+// Scheduled update of recently downloaded chapters
+interface RecentStatus {
+    enabled: boolean;
+    days: number;
+    lastRunUtc: string | null;
+    lastCount: number;
+    nextRunUtc: string;
+    intervalMinutes: number;
+}
+const toast = useToast();
+/** undefined with an older API (block hidden) */
+const recent = ref<RecentStatus>();
+const recentEnabled = ref(false);
+const recentDays = ref(7);
+const recentSave = useSaveState();
+async function loadRecent() {
+    try {
+        recent.value = await api.call<RecentStatus>('v2/ComicInfo/Recent');
+        recentEnabled.value = recent.value.enabled;
+        recentDays.value = recent.value.days;
+    } catch {
+        recent.value = undefined;
+    }
+}
+onMounted(loadRecent);
+function saveRecent() {
+    recentSave.run(async () => {
+        recent.value = await api.call<RecentStatus>('v2/ComicInfo/Recent', {
+            method: 'PUT',
+            body: { enabled: recentEnabled.value, days: Math.min(30, Math.max(1, recentDays.value || 7)) },
+        });
+    });
+}
+let recentTimer: ReturnType<typeof setTimeout> | undefined;
+function saveRecentSoon() {
+    clearTimeout(recentTimer);
+    recentTimer = setTimeout(saveRecent, 600);
+}
+onBeforeUnmount(() => clearTimeout(recentTimer));
+async function runRecentNow() {
+    try {
+        await api.call('v2/TaskSchedules/RewriteRecentComicInfoWorker/RunNow', { method: 'POST' });
+        toast.add({
+            title: 'Updating recent chapters',
+            description: 'It runs in the background; see Activity → Running now.',
+            color: 'success',
+            icon: 'i-lucide-play',
+        });
+        setTimeout(loadRecent, 5000);
+    } catch (e) {
+        toast.add({ title: "Couldn't start it", description: api.messageOf(e), color: 'error', icon: 'i-lucide-circle-x' });
+    }
+}
+function everyText(minutes: number): string {
+    if (minutes % (24 * 60) === 0) return minutes === 24 * 60 ? '24 hours' : `${minutes / (24 * 60)} days`;
+    if (minutes % 60 === 0) return minutes === 60 ? 'hour' : `${minutes / 60} hours`;
+    return `${minutes} minutes`;
 }
 
 const formatDate = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
