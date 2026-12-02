@@ -6,6 +6,7 @@
                 <ChaptersList :manga-id="mangaId" :chapter-files="chapterFiles" />
             </div>
             <div class="flex flex-col gap-2">
+                <LicenseWarning :manga-id="mangaId" />
                 <UCard :class="[flashDownloading ? 'animate-[flash_0.75s_ease_0.5s]' : '']">
                     <template #header>
                         <h1 class="font-semibold">Download</h1>
