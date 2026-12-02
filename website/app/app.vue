@@ -64,6 +64,7 @@
                 </UTooltip>
             </template>
         </UHeader>
+        <StartupNotice />
         <UMain>
             <UPage>
                 <NuxtPage />
