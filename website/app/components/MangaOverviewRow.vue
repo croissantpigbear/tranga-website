@@ -34,7 +34,9 @@
         </div>
         <!-- Poster with release-status accent bar -->
         <div class="shrink-0 flex flex-col w-(--overview-cover-width) max-sm:w-(--overview-cover-width-sm) rounded-md overflow-clip shadow-md">
-            <FallbackImage :src="coverUrl" :alt="`${manga.name} cover`" class="w-full aspect-[2/3] object-cover bg-elevated" />
+            <AdultCoverGuard :manga-id="manga.key">
+                <FallbackImage :src="coverUrl" :alt="`${manga.name} cover`" class="w-full aspect-[2/3] object-cover bg-elevated" />
+            </AdultCoverGuard>
             <div :class="['h-1.5 w-full', status.barClass]" />
         </div>
 

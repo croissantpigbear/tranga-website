@@ -109,6 +109,22 @@ const filterCount = computed(() => activeFilterCount(filter.value));
 // Title search (kept while navigating within this visit)
 const search = useState('manga-search', () => '');
 const searching = computed(() => searchText(search.value).length > 0);
+// Alternative titles, loaded the first time the search is used ("Rent-A-Girlfriend" finds "Kanojo, Okarishimasu")
+const altTitles = useState<Record<string, string[]>>('manga-alt-titles', () => ({}));
+let altTitlesFor = -1; // number of series the alt titles were loaded for
+const trangaApi = useTrangaApi();
+async function loadAltTitles() {
+    const count = manga.value?.length ?? 0;
+    if (!searching.value || altTitlesFor === count) return;
+    altTitlesFor = count;
+    try {
+        altTitles.value = await trangaApi.call<Record<string, string[]>>('v2/Manga/AltTitles');
+    } catch {
+        altTitlesFor = -1; // older API, or offline: main titles only
+    }
+}
+// Loaded when the search is first used, and again when series were added or removed
+watch([searching, () => manga.value?.length], loadAltTitles, { immediate: true });
 const filtering = computed(() => filterCount.value > 0 || searching.value);
 const libraryIndex = useLibraryIndex();
 const translationWatch = useTranslationWatch();
@@ -135,7 +151,8 @@ const filteredManga = computed(() =>
     filtering.value
         ? (manga.value ?? []).filter(
               (m) =>
-                  titleMatchesSearch(m.name, search.value) &&
+                  (titleMatchesSearch(m.name, search.value) ||
+                      (altTitles.value[m.key] ?? []).some((t) => titleMatchesSearch(t, search.value))) &&
                   (filterCount.value === 0 ||
                       mangaMatchesFilter(m, libraryIndex.facets.get(m.key), filter.value, {
                           translationDropped: translationWatch.dropped.value.has(m.key),

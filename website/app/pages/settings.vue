@@ -20,6 +20,7 @@
             <SettingsSchedules id="schedules" class="scroll-mt-4" />
             <SettingsFmd id="fmd" class="scroll-mt-4" />
             <SettingsNaming id="naming" :settings="settings" class="scroll-mt-4" />
+            <SettingsAppearance id="appearance" class="scroll-mt-4" />
             <SettingsComicInfo id="metadata" class="scroll-mt-4" />
             <SettingsNetwork id="network" :settings="settings" class="scroll-mt-4" />
             <SettingsLogin id="login" class="scroll-mt-4" />
@@ -63,6 +64,7 @@ const sections = [
     { id: 'schedules', label: 'Schedules', icon: 'i-lucide-calendar-clock' },
     { id: 'fmd', label: 'More websites', icon: 'i-lucide-puzzle' },
     { id: 'naming', label: 'Naming', icon: 'i-lucide-text-cursor-input' },
+    { id: 'appearance', label: 'Appearance', icon: 'i-lucide-palette' },
     { id: 'metadata', label: 'Reader metadata', icon: 'i-lucide-file-code-2' },
     { id: 'network', label: 'Network', icon: 'i-lucide-globe' },
     { id: 'login', label: 'Login', icon: 'i-lucide-lock' },

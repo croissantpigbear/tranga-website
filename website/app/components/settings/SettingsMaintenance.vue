@@ -23,6 +23,16 @@
             <SettingsSeriesList />
             <div class="rounded-lg bg-elevated p-3 flex flex-row flex-wrap items-center gap-3">
                 <div class="grow min-w-60">
+                    <p class="font-medium">Possible duplicates</p>
+                    <p class="text-sm text-muted">
+                        Lists series that look like the same one (e.g. added from two websites under different names), so you can merge
+                        them or mark them as not duplicates.
+                    </p>
+                </div>
+                <UButton variant="soft" icon="i-lucide-copy" to="/duplicates">Show duplicates</UButton>
+            </div>
+            <div class="rounded-lg bg-elevated p-3 flex flex-row flex-wrap items-center gap-3">
+                <div class="grow min-w-60">
                     <p class="font-medium">Remove manga you're not downloading</p>
                     <p class="text-sm text-muted">
                         Search results stay in Tranga's database even if you never download them<span v-if="notDownloading !== undefined">

@@ -19,6 +19,19 @@ export interface TranslationWatchEntry {
     checkedUtc: string;
     droppedSinceUtc?: string | null;
     dismissed: boolean;
+    /** Other websites found to have the series, furthest first */
+    alternatives?: ElsewhereAlternative[];
+    alternativesCheckedUtc?: string | null;
+}
+
+/** The series on a website it isn't linked to yet */
+export interface ElsewhereAlternative {
+    website: string;
+    name: string;
+    idOnSite: string;
+    url?: string | null;
+    highestChapter?: number | null;
+    chapters: number;
 }
 
 /** Shared list of series whose translation looks dropped (not dismissed); loaded once, refreshed on demand */

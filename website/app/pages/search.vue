@@ -30,7 +30,7 @@
                             class="grow"
                             size="lg"
                             icon="i-lucide-search"
-                            placeholder="Title, or a link to the manga (MangaDex, WeebCentral, …)"
+                            placeholder="Title, a link to the manga (MangaDex, WeebCentral, …), or a MangaUpdates / AniList / MyAnimeList link"
                             autofocus
                             :disabled="busy"
                             :ui="{ trailing: 'pe-1' }">
@@ -57,7 +57,10 @@
                             </template>
                             {{ c.name === 'Global' ? 'All sites' : c.name }}
                         </UButton>
-                        <span v-if="isUrl" class="text-xs text-muted ml-1">Link detected: the site is picked automatically.</span>
+                        <span v-if="isUrl && METADATA_LINK.test(query ?? '')" class="text-xs text-muted ml-1">
+                            Series details link: Tranga looks up its title and searches all sites for it.
+                        </span>
+                        <span v-else-if="isUrl" class="text-xs text-muted ml-1">Link detected: the site is picked automatically.</span>
                         <span class="grow" />
                         <UButton size="xs" variant="link" color="neutral" icon="i-lucide-puzzle" to="/fmd-modules?return=/search">Site missing?</UButton>
                     </div>
@@ -79,6 +82,33 @@
                     </div>
                 </form>
             </UCard>
+
+            <!-- Searching for the title behind a MangaUpdates / AniList / MyAnimeList link -->
+            <div v-if="resolvingLink" class="flex flex-row items-center justify-center gap-2 py-6 text-muted">
+                <UIcon name="i-lucide-loader-circle" class="size-5 animate-spin text-primary" />
+                <p>Looking up the series' title…</p>
+            </div>
+            <UAlert
+                v-if="fromLink && !resolvingLink"
+                color="info"
+                variant="subtle"
+                icon="i-lucide-link"
+                :title="`Searching all sites for “${fromLink.title}” (from ${fromLink.source})`">
+                <template #description>
+                    <div v-if="fromLink.otherTitles.length" class="flex flex-row flex-wrap items-center gap-1.5 mt-1">
+                        <span class="text-xs">Not found? Try another title:</span>
+                        <UBadge
+                            v-for="t in fromLink.otherTitles"
+                            :key="t"
+                            variant="soft"
+                            color="neutral"
+                            class="cursor-pointer hover:bg-accented"
+                            @click="!busy && ((query = t), performSearch(t, 'Global'))">
+                            {{ t }}
+                        </UBadge>
+                    </div>
+                </template>
+            </UAlert>
 
             <!-- Searching -->
             <div v-if="busy" class="flex flex-col items-center gap-2 py-10 text-muted">
@@ -265,9 +295,40 @@ let elapsedTimer: ReturnType<typeof setInterval> | undefined;
 const created = useState<string[]>('search-created', () => []);
 const added = useState<string[]>('search-added', () => []);
 
+// A link to MangaUpdates / AniList / MyAnimeList: search the websites for its title instead
+const METADATA_LINK = /(mangaupdates\.com\/series|anilist\.co\/manga\/\d|myanimelist\.net\/manga\/\d)/i;
+interface ResolvedLink {
+    source: string;
+    title: string;
+    otherTitles: string[];
+}
+const fromLink = useState<(ResolvedLink & { url: string }) | null>('search-from-link', () => null);
+const resolvingLink = ref(false);
+
 async function performSearch(q = query.value, site = selectedSite.value) {
-    const text = q?.trim();
+    let text = q?.trim();
     if (!text || busy.value) return;
+    if (looksLikeUrl(text) && METADATA_LINK.test(text)) {
+        resolvingLink.value = true;
+        error.value = undefined;
+        try {
+            const resolved = await api.call<ResolvedLink>('v2/Search/MetadataLink', { query: { url: text } });
+            fromLink.value = { ...resolved, url: text };
+            text = resolved.title;
+            query.value = text;
+            site = 'Global';
+            selectedSite.value = 'Global';
+        } catch (e) {
+            error.value = `Couldn't read that link: ${api.messageOf(e)}`;
+            results.value = [];
+            lastSearch.value = null;
+            return;
+        } finally {
+            resolvingLink.value = false;
+        }
+    } else if (!fromLink.value || ![fromLink.value.title, ...fromLink.value.otherTitles].includes(text)) {
+        fromLink.value = null;
+    }
     const url = looksLikeUrl(text);
     busy.value = true;
     error.value = undefined;

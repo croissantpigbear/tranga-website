@@ -18,8 +18,13 @@
                 <MangaCard v-if="target" :manga="target" :expanded="true" />
                 <USkeleton v-else class="max-w-[600px] w-full h-[350px]" />
             </div>
-            <p class="text-red-500 animate-pulse font-bold min-sm:text-3xl">This action is irreversible!</p>
-            <UButton color="warning" variant="outline" class="w-fit" @click="merge">Merge</UButton>
+            <p class="text-sm text-muted max-w-xl text-center">
+                The series the arrow points <b>to</b> is kept. It gets the other's websites, names (as alternative titles) and links,
+                and the other's downloaded chapters are moved into its folder. The other series is then removed. Click the arrow to
+                swap. Downloaded files are never deleted.
+            </p>
+            <p class="text-red-500 font-bold min-sm:text-xl">This can't be undone!</p>
+            <UButton color="warning" variant="outline" class="w-fit" icon="i-lucide-merge" :loading="merging" @click="merge">Merge</UButton>
         </div>
     </TrangaPage>
 </template>
@@ -28,7 +33,6 @@
 const route = useRoute();
 const targetId = route.params.targetId as string;
 const mangaId = route.params.mangaId as string;
-const { $api } = useNuxtApp();
 
 const reverse = ref(false);
 const { data: target } = await useApi('/v2/Manga/{MangaId}', {
@@ -42,11 +46,24 @@ const { data: manga } = await useApi('/v2/Manga/{MangaId}', {
     server: false,
 });
 
+// The arrow points from the series that is merged (and removed) to the one that is kept
+const toast = useToast();
+const api = useTrangaApi();
+const merging = ref(false);
 const merge = async () => {
-    const from = reverse.value ? mangaId : targetId;
-    const to = reverse.value == false ? targetId : mangaId;
-    await $api('/v2/Manga/{MangaIdFrom}/MergeInto/{MangaIdInto}', { method: 'POST', path: { MangaIdFrom: from, MangaIdInto: to } });
-    navigateTo(`/manga/${to}?return=${useRoute().fullPath}`);
+    const from = reverse.value ? targetId : mangaId;
+    const to = reverse.value ? mangaId : targetId;
+    merging.value = true;
+    try {
+        const message = await api.call<string>(`v2/Manga/${encodeURIComponent(from)}/MergeInto/${encodeURIComponent(to)}`, { method: 'POST' });
+        toast.add({ title: 'Merged', description: message, color: 'success', icon: 'i-lucide-merge' });
+        await refreshNuxtData([FetchKeys.Manga.All, FetchKeys.Manga.Id(to)]);
+        navigateTo(`/manga/${to}`);
+    } catch (e) {
+        toast.add({ title: "Couldn't merge", description: api.messageOf(e), color: 'error', icon: 'i-lucide-circle-x' });
+    } finally {
+        merging.value = false;
+    }
 };
 
 useHead({ title: 'Confirm merge' });

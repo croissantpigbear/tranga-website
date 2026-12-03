@@ -5,6 +5,7 @@
             <div class="flex flex-col gap-2">
                 <p>{{ entry.reason }}</p>
                 <p class="text-xs opacity-80">{{ facts }}</p>
+                <TranslationAlternatives :entry="entry" :searching="searching" @search="findElsewhere" @add="addWebsite" />
                 <div class="flex flex-row flex-wrap gap-2">
                     <UButton
                         size="xs"
@@ -38,15 +39,24 @@
     <div v-else-if="loaded" class="flex flex-row flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-muted">
         <UIcon name="i-lucide-languages" class="size-4 shrink-0" />
         <span class="min-w-0">
-            <template v-if="entry">Translation: {{ entry.reason }} <span class="text-dimmed">(checked {{ checkedText }})</span></template>
+            <template v-if="entry && checkedText">Translation: {{ entry.reason }} <span class="text-dimmed">(checked {{ checkedText }})</span></template>
             <template v-else>Translation progress not checked yet.</template>
         </span>
         <UButton size="xs" variant="link" color="neutral" class="p-0" :loading="checking" @click="check">Check now</UButton>
+        <span class="text-dimmed">·</span>
+        <UButton size="xs" variant="link" color="neutral" class="p-0" :loading="searching" @click="findElsewhere">Search other websites</UButton>
     </div>
+    <TranslationAlternatives
+        v-if="!showWarning && loaded && entry?.alternatives?.length"
+        :entry="entry"
+        :searching="searching"
+        class="px-1"
+        @search="findElsewhere"
+        @add="addWebsite" />
 </template>
 
 <script setup lang="ts">
-import type { TranslationWatchEntry } from '~/composables/useTranslationWatch';
+import type { ElsewhereAlternative, TranslationWatchEntry } from '~/composables/useTranslationWatch';
 
 const props = defineProps<{ mangaId: string }>();
 const api = useTrangaApi();
@@ -88,7 +98,7 @@ const facts = computed(() => {
 
 const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 const checkedText = computed(() => {
-    if (!entry.value) return '';
+    if (!entry.value || new Date(entry.value.checkedUtc).getFullYear() < 2000) return ''; // only other websites searched so far
     const days = Math.round((new Date(entry.value.checkedUtc).getTime() - Date.now()) / 864e5);
     return rtf.format(days, 'day');
 });
@@ -105,6 +115,44 @@ async function check() {
         checking.value = false;
     }
 }
+// Other websites: search them for this series, and add one
+const searching = ref(false);
+const emit = defineEmits<{ websiteAdded: [] }>();
+async function findElsewhere() {
+    searching.value = true;
+    try {
+        const found = await api.call<ElsewhereAlternative[]>(`v2/TranslationWatch/${encodeURIComponent(props.mangaId)}/FindElsewhere`, {
+            method: 'POST',
+        });
+        if (entry.value) entry.value = { ...entry.value, alternatives: found, alternativesCheckedUtc: new Date().toISOString() };
+        else await load();
+        if (!found.length) toast.add({ title: 'Not found on your other websites', color: 'neutral', icon: 'i-lucide-search-x' });
+    } catch (e) {
+        toast.add({ title: "Couldn't search other websites", description: api.messageOf(e), color: 'error', icon: 'i-lucide-circle-x' });
+    } finally {
+        searching.value = false;
+    }
+}
+async function addWebsite(a: ElsewhereAlternative) {
+    try {
+        await api.call(`v2/TranslationWatch/${encodeURIComponent(props.mangaId)}/AddWebsite`, {
+            method: 'POST',
+            body: { website: a.website, idOnSite: a.idOnSite, url: a.url },
+        });
+        toast.add({
+            title: `Added ${a.website}`,
+            description: 'Its chapters are being fetched now; new ones download from there.',
+            color: 'success',
+            icon: 'i-lucide-circle-check',
+        });
+        if (entry.value) entry.value = { ...entry.value, alternatives: (entry.value.alternatives ?? []).filter((x) => x.website !== a.website) };
+        await refreshNuxtData(FetchKeys.Manga.Id(props.mangaId));
+        emit('websiteAdded');
+    } catch (e) {
+        toast.add({ title: `Couldn't add ${a.website}`, description: api.messageOf(e), color: 'error', icon: 'i-lucide-circle-x' });
+    }
+}
+
 async function hide() {
     await dismiss(props.mangaId);
     if (entry.value) entry.value.dismissed = true;
