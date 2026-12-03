@@ -124,7 +124,7 @@ export interface DownloadQueueEntry {
 }
 
 const props = defineProps<{ active: boolean }>();
-const emit = defineEmits<{ (e: 'count', series: number): void; (e: 'failed', chapters: number): void; (e: 'paused', all: boolean): void }>();
+const emit = defineEmits<{ count: [series: number]; failed: [chapters: number]; paused: [all: boolean] }>();
 const api = useTrangaApi();
 const toast = useToast();
 const config = useRuntimeConfig();

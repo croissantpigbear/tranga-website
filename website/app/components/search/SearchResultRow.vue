@@ -88,7 +88,7 @@ const props = defineProps<{
     selectable?: boolean;
     selected?: boolean;
 }>();
-const emit = defineEmits<{ (e: 'add'): void; (e: 'toggle'): void; (e: 'titles', titles: string[]): void }>();
+const emit = defineEmits<{ add: []; toggle: []; titles: [titles: string[]] }>();
 
 const config = useRuntimeConfig();
 const coverUrl = computed(() => `${config.public.openFetch.api.baseURL}v2/Manga/${props.result.key}/Cover/Medium`);

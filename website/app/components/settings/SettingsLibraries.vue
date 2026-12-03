@@ -72,6 +72,24 @@
                     <UIcon :name="testResults[c.key]!.ok ? 'i-lucide-circle-check' : 'i-lucide-circle-x'" class="size-3.5 mt-px shrink-0" />
                     {{ testResults[c.key]!.message }}
                 </p>
+                <UFormField
+                    v-if="linkAddressesSupported"
+                    label="Address for links (optional)"
+                    :description="`Used by the &quot;Open in ${c.type}&quot; button. Only needed if the address above doesn't open in your browser, e.g. a Docker name like http://${c.type.toLowerCase()}:5000.`"
+                    size="xs"
+                    class="mt-1">
+                    <div class="flex flex-row flex-wrap items-center gap-2">
+                        <UInput
+                            v-model="linkAddresses[c.key]"
+                            :placeholder="c.baseUrl"
+                            size="sm"
+                            class="w-full max-w-md"
+                            icon="i-lucide-link"
+                            @change="saveLinkAddress(c.key)"
+                            @keydown.enter="saveLinkAddress(c.key)" />
+                        <SettingsSaveStatus :state="linkSaves[c.key]?.state ?? 'idle'" :error="linkSaves[c.key]?.error ?? ''" />
+                    </div>
+                </UFormField>
             </div>
             <SettingsKavitaCovers ref="kavitaCovers" />
             <div class="flex flex-row flex-wrap gap-2">
@@ -111,6 +129,36 @@ const api = useTrangaApi();
 
 const { data: fileLibraries } = useApi('/v2/FileLibrary', { key: FetchKeys.FileLibraries, server: false });
 const { data: connectors } = useApi('/v2/LibraryConnector', { key: FetchKeys.Libraries.All, server: false });
+
+// Addresses used in "Open in Kavita" links, where they differ from the address Tranga uses
+const linkAddresses = reactive<Record<string, string>>({});
+const linkSaves = reactive<Record<string, { state: 'idle' | 'saving' | 'saved' | 'error'; error: string }>>({});
+const linkAddressesSupported = ref(false);
+onMounted(async () => {
+    try {
+        const list = await api.call<{ libraryConnectorId: string; linkUrl?: string | null }[]>('v2/ReadLinks/Addresses');
+        for (const a of list) linkAddresses[a.libraryConnectorId] = a.linkUrl ?? '';
+        linkAddressesSupported.value = true;
+    } catch {
+        linkAddressesSupported.value = false; // older API
+    }
+});
+async function saveLinkAddress(key: string) {
+    linkSaves[key] = { state: 'saving', error: '' };
+    try {
+        const saved = await api.call<{ linkUrl?: string | null }>(`v2/ReadLinks/Addresses/${encodeURIComponent(key)}`, {
+            method: 'PUT',
+            body: { linkUrl: linkAddresses[key]?.trim() || null },
+        });
+        linkAddresses[key] = saved.linkUrl ?? '';
+        linkSaves[key] = { state: 'saved', error: '' };
+        setTimeout(() => {
+            if (linkSaves[key]?.state === 'saved') linkSaves[key] = { state: 'idle', error: '' };
+        }, 2500);
+    } catch (e) {
+        linkSaves[key] = { state: 'error', error: api.messageOf(e) };
+    }
+}
 const hasType = (t: string) => !!connectors.value?.some((c) => c.type === t);
 const kavitaCovers = ref<{ reload: () => void }>();
 watch(connectors, () => kavitaCovers.value?.reload());

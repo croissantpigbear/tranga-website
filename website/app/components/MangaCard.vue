@@ -29,18 +29,9 @@ type MinimalManga = components['schemas']['MinimalManga'];
 
 const props = defineProps<MangaCardProps>();
 
-// Officially licensed / chapters removed from MangaDex (see the series page for details)
-const { byManga } = useLicenseWatch();
-// Translation probably dropped (see the series page for details)
-const { dropped } = useTranslationWatch();
-const warning = computed(() => {
-    const parts: string[] = [];
-    const e = byManga.value.get(props.manga.key);
-    if (e) parts.push(e.officialUrl ? 'Officially licensed in English: fan translations may stop' : `${e.removedChapters} chapters removed from MangaDex`);
-    const t = dropped.value.get(props.manga.key);
-    if (t) parts.push(`Translation probably dropped: ${t.reason}`);
-    return parts.join(' · ');
-});
+// Officially licensed / chapters removed / translation dropped (see the series page for details)
+const { warningsFor } = useSeriesWarnings();
+const warning = computed(() => warningsFor(props.manga.key).map((w) => w.text).join(' · '));
 
 export interface MangaCardProps extends /* @vue-ignore */ PageCardProps {
     manga: Manga | MinimalManga;

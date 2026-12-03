@@ -103,7 +103,7 @@ watch(open, (o) => {
     if (!o) return;
     startFrom.value = null;
     done.value = 0;
-    for (const k of Object.keys(results)) delete results[k];
+    for (const k of Object.keys(results)) Reflect.deleteProperty(results, k);
     if (!libraryId.value) libraryId.value = preferredLibrary();
     for (const m of props.manga) if (!sources[m.key]) sources[m.key] = m.mangaConnectorIds[0]?.mangaConnectorName ?? '';
 });

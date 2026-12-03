@@ -54,6 +54,11 @@
                     </template>
                 </p>
             </div>
+            <div v-if="warnings.length" class="flex flex-row flex-wrap items-center gap-1">
+                <UTooltip v-for="w in warnings" :key="w.kind" :text="w.text">
+                    <UBadge color="warning" variant="subtle" size="sm" icon="i-lucide-badge-alert">{{ w.label }}</UBadge>
+                </UTooltip>
+            </div>
             <p class="text-sm text-muted leading-relaxed line-clamp-4 max-sm:line-clamp-3">
                 {{ synopsis || 'No description available.' }}
             </p>
@@ -142,6 +147,10 @@ type Manga = components['schemas']['Manga'];
 type MinimalManga = components['schemas']['MinimalManga'];
 
 const props = defineProps<{ manga: Manga | MinimalManga; selectable?: boolean; selected?: boolean }>();
+
+// Officially licensed / chapters removed / translation dropped (see the series page for details)
+const { warningsFor } = useSeriesWarnings();
+const warnings = computed(() => warningsFor(props.manga.key));
 defineEmits<{ (e: 'click', manga: MinimalManga | Manga, event: MouseEvent | KeyboardEvent): void }>();
 
 const config = useRuntimeConfig();
