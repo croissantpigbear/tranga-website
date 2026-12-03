@@ -2,8 +2,20 @@
     <LoadingPage :loading="status === 'pending'">
         <div
             class="sticky top-(--ui-header-height) z-20 flex flex-row flex-wrap justify-between items-center gap-2 min-md:mx-4 max-md:mx-0 mt-2 py-2 bg-default/90 backdrop-blur">
-            <div v-if="!selecting" class="flex flex-row items-center gap-2">
-                <p class="text-muted text-sm">
+            <div v-if="!selecting" class="flex flex-row items-center gap-3 grow min-w-0">
+                <UInput
+                    v-model="search"
+                    icon="i-lucide-search"
+                    placeholder="Search titles…"
+                    size="sm"
+                    class="w-full max-w-72"
+                    :disabled="!manga?.length"
+                    @keydown.esc="search = ''">
+                    <template v-if="search" #trailing>
+                        <UButton size="xs" variant="link" color="neutral" icon="i-lucide-x" aria-label="Clear search" @click="search = ''" />
+                    </template>
+                </UInput>
+                <p class="text-muted text-sm shrink-0">
                     <template v-if="filtering">{{ sortedManga.length }} of {{ manga?.length ?? 0 }} manga</template>
                     <template v-else>{{ manga?.length ?? 0 }} manga</template>
                 </p>
@@ -17,12 +29,12 @@
             <div class="flex flex-row items-center gap-2">
                 <UButton
                     size="sm"
-                    :variant="filterOpen || filtering ? 'soft' : 'outline'"
-                    :color="filtering ? 'primary' : 'neutral'"
+                    :variant="filterOpen || filterCount ? 'soft' : 'outline'"
+                    :color="filterCount ? 'primary' : 'neutral'"
                     icon="i-lucide-filter"
                     :disabled="!manga?.length"
                     @click="filterOpen = !filterOpen">
-                    Filter<span v-if="filtering"> ({{ activeFilterCount(filter) }})</span>
+                    Filter<span v-if="filterCount"> ({{ filterCount }})</span>
                 </UButton>
                 <template v-if="selecting">
                     <UButton
@@ -61,9 +73,15 @@
             class="min-md:mx-4 max-md:mx-0 mt-2 mr-7" />
         <div v-if="filtering && sortedManga.length === 0" class="flex flex-col items-center gap-2 py-16 text-muted text-sm">
             <UIcon name="i-lucide-filter-x" class="size-8 text-dimmed" />
-            <p>No manga match these filters.</p>
-            <p v-if="libraryIndex.progress.running" class="text-xs">Still indexing details — more may appear.</p>
-            <UButton size="sm" variant="outline" color="neutral" @click="Object.assign(filter, emptyMangaFilter())">Clear filters</UButton>
+            <p v-if="searching && !filterCount">No titles match “{{ search.trim() }}”.</p>
+            <p v-else>No manga match {{ searching ? 'this search and these filters' : 'these filters' }}.</p>
+            <p v-if="filterCount && libraryIndex.progress.running" class="text-xs">Still indexing details — more may appear.</p>
+            <div class="flex flex-row gap-2">
+                <UButton v-if="searching" size="sm" variant="outline" color="neutral" @click="search = ''">Clear search</UButton>
+                <UButton v-if="filterCount" size="sm" variant="outline" color="neutral" @click="Object.assign(filter, emptyMangaFilter())"
+                    >Clear filters</UButton
+                >
+            </div>
         </div>
         <MangaCardList
             v-model:selected="selected"
@@ -87,7 +105,11 @@ onMounted(() => refresh());
 // Filters (kept while navigating within this visit). Status works instantly; the rest uses the library index.
 const filter = useState<MangaFilter>('manga-filter', emptyMangaFilter);
 const filterOpen = useState('manga-filter-open', () => false);
-const filtering = computed(() => activeFilterCount(filter.value) > 0);
+const filterCount = computed(() => activeFilterCount(filter.value));
+// Title search (kept while navigating within this visit)
+const search = useState('manga-search', () => '');
+const searching = computed(() => searchText(search.value).length > 0);
+const filtering = computed(() => filterCount.value > 0 || searching.value);
 const libraryIndex = useLibraryIndex();
 
 // Index details in the background once filters have been used in this browser (and after that, for new manga)
@@ -101,7 +123,11 @@ watch(
 
 const filteredManga = computed(() =>
     filtering.value
-        ? (manga.value ?? []).filter((m) => mangaMatchesFilter(m, libraryIndex.facets.get(m.key), filter.value))
+        ? (manga.value ?? []).filter(
+              (m) =>
+                  titleMatchesSearch(m.name, search.value) &&
+                  (filterCount.value === 0 || mangaMatchesFilter(m, libraryIndex.facets.get(m.key), filter.value))
+          )
         : (manga.value ?? [])
 );
 

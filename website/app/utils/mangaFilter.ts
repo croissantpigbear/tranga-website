@@ -14,9 +14,13 @@ export interface MangaFacets {
 
 export type RatingFilterValue = NonNullable<MangaFacets['rating']> | 'unknown';
 
+export type DownloadingFilterValue = 'yes' | 'no';
+
 export interface MangaFilter {
     /** Tranga release status (any of) */
     statuses: string[];
+    /** Whether a website is set to download the series (any of) */
+    downloading: DownloadingFilterValue[];
     /** Content rating (any of) */
     ratings: RatingFilterValue[];
     /** any of */
@@ -29,10 +33,31 @@ export interface MangaFilter {
     genres: string[];
 }
 
-export const emptyMangaFilter = (): MangaFilter => ({ statuses: [], ratings: [], writers: [], artists: [], publishers: [], genres: [] });
+export const emptyMangaFilter = (): MangaFilter => ({ statuses: [], downloading: [], ratings: [], writers: [], artists: [], publishers: [], genres: [] });
 
 export function activeFilterCount(f: MangaFilter): number {
-    return (Object.values(f) as string[][]).reduce((n, v) => n + v.length, 0);
+    return (Object.values(f) as (string[] | undefined)[]).reduce((n, v) => n + (v?.length ?? 0), 0);
+}
+
+/** A series is downloading when at least one of its websites is set to download it */
+export const isDownloading = (m: { mangaConnectorIds?: { useForDownload: boolean }[] | null }) =>
+    (m.mangaConnectorIds ?? []).some((id) => id.useForDownload);
+
+/** Text for comparing titles: lower case, accents and punctuation removed ("Kanojo, Okarishimasu!" → "kanojo okarishimasu") */
+export const searchText = (s: string) =>
+    s
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim();
+
+/** Whether a title contains every word of the search, in any order */
+export function titleMatchesSearch(title: string, search: string): boolean {
+    const words = searchText(search).split(' ').filter(Boolean);
+    if (!words.length) return true;
+    const t = searchText(title);
+    return words.every((w) => t.includes(w));
 }
 
 /** True if the filter uses anything that needs the library index (everything except status) */
@@ -55,8 +80,13 @@ const hasAll = (have: string[], wanted: string[]) => {
  * within a field it's "any of", except genres which must all match.
  * Manga whose facets aren't indexed yet fail facet-based filters.
  */
-export function mangaMatchesFilter(m: { releaseStatus?: string | null }, facets: MangaFacets | undefined, f: MangaFilter): boolean {
+export function mangaMatchesFilter(
+    m: { releaseStatus?: string | null; mangaConnectorIds?: { useForDownload: boolean }[] | null },
+    facets: MangaFacets | undefined,
+    f: MangaFilter
+): boolean {
     if (f.statuses.length && !f.statuses.includes(m.releaseStatus ?? '')) return false;
+    if (f.downloading?.length && !f.downloading.includes(isDownloading(m) ? 'yes' : 'no')) return false;
     if (!filterNeedsFacets(f)) return true;
     if (!facets) return false;
     if (f.ratings.length && !f.ratings.includes(facets.rating ?? 'unknown')) return false;

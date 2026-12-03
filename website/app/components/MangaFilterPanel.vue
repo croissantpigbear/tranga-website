@@ -12,6 +12,17 @@
                     icon="i-lucide-activity"
                     class="w-full" />
             </UFormField>
+            <UFormField label="Downloading" hint="any of">
+                <USelectMenu
+                    v-model="filter.downloading"
+                    :items="downloadingItems"
+                    value-key="value"
+                    multiple
+                    :search-input="false"
+                    placeholder="Downloading or not"
+                    icon="i-lucide-cloud-download"
+                    class="w-full" />
+            </UFormField>
             <UFormField label="Age rating" hint="any of">
                 <USelectMenu
                     v-model="filter.ratings"
@@ -86,7 +97,7 @@
 </template>
 
 <script setup lang="ts">
-import type { MangaFilter, RatingFilterValue } from '~/utils/mangaFilter';
+import type { DownloadingFilterValue, MangaFilter, RatingFilterValue } from '~/utils/mangaFilter';
 
 const filter = defineModel<MangaFilter>({ required: true });
 const props = defineProps<{
@@ -101,6 +112,11 @@ const statusItems = (['Continuing', 'Completed', 'OnHiatus', 'Cancelled', 'Unrel
     label: releaseStatusInfo(value).label,
     icon: releaseStatusInfo(value).icon,
 }));
+
+const downloadingItems: { value: DownloadingFilterValue; label: string; icon: string }[] = [
+    { value: 'yes', label: 'Downloading', icon: 'i-lucide-cloud-check' },
+    { value: 'no', label: 'Not downloading (no website set)', icon: 'i-lucide-cloud-off' },
+];
 
 const ratingItems: { value: RatingFilterValue; label: string }[] = [
     { value: 'safe', label: 'Safe' },
