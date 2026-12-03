@@ -8,7 +8,8 @@
                     :alt="siteName"
                     loading="lazy"
                     decoding="async"
-                    :class="['w-6 h-6 rounded-full object-cover bg-elevated outline-2 -outline-offset-1', outline]"
+                    :class="['w-6 h-6 rounded-full object-cover bg-white outline-2 -outline-offset-1', outline]"
+                    @load="(e: Event) => ((e.target as HTMLImageElement).naturalWidth < 8 ? (failed = true) : undefined)"
                     @error="failed = true" />
                 <!-- No icon: the site's initials -->
                 <span

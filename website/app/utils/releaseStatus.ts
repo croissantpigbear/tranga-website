@@ -11,7 +11,7 @@ export interface ReleaseStatusInfo {
 
 const statusInfo: Record<MangaReleaseStatus, ReleaseStatusInfo> = {
     Continuing: { label: 'Releasing', color: 'success', icon: 'i-lucide-circle-play', barClass: 'bg-success' },
-    Completed: { label: 'Completed', color: 'secondary', icon: 'i-lucide-circle-check', barClass: 'bg-secondary' },
+    Completed: { label: 'Completed', color: 'info', icon: 'i-lucide-circle-check', barClass: 'bg-info' },
     OnHiatus: { label: 'Hiatus', color: 'warning', icon: 'i-lucide-circle-pause', barClass: 'bg-warning' },
     Cancelled: { label: 'Cancelled', color: 'error', icon: 'i-lucide-circle-x', barClass: 'bg-error' },
     Unreleased: { label: 'Unreleased', color: 'neutral', icon: 'i-lucide-clock', barClass: 'bg-neutral-400' },

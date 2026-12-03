@@ -1,6 +1,7 @@
 export default defineAppConfig({
     ui: {
-        colors: { primary: 'pink', secondary: 'blue', success: 'green', info: 'cyan', warning: 'yellow', error: 'red', neutral: 'zinc' },
+        // One accent (pink); "secondary" is a quiet grey so buttons and labels don't compete with it
+        colors: { primary: 'pink', secondary: 'zinc', success: 'green', info: 'sky', warning: 'yellow', error: 'red', neutral: 'zinc' },
         // Switches: the default "off" track is nearly the same grey as shaded cards (bg-elevated), so an off switch
         // showed only a dark dot. A clearly lighter/darker track and a white knob make on and off obvious everywhere.
         switch: {

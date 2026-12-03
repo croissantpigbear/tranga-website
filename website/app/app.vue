@@ -19,55 +19,35 @@
                 </NuxtLink>
             </template>
             <template #body>
-                <!-- Phone menu: pages whose header buttons are hidden on small screens, then the links -->
-                <UNavigationMenu :items="[...phoneItems, ...items]" orientation="vertical" variant="link" color="neutral" />
+                <!-- Phone menu -->
+                <UNavigationMenu :items="[...pages, ...phoneExtras, ...links]" orientation="vertical" variant="link" color="primary" />
             </template>
             <template #default>
-                <UNavigationMenu :items="items" orientation="horizontal" variant="link" color="neutral" />
+                <!-- Main pages, one style; the current one is highlighted -->
+                <UNavigationMenu :items="pages" orientation="horizontal" variant="link" color="primary" class="max-lg:hidden" />
             </template>
             <template #right>
-                <UTooltip text="What Tranga has been doing (downloads, checks, …)">
-                    <UButton
-                        class="max-sm:hidden"
-                        icon="i-lucide-brick-wall-shield"
-                        :to="`/actions?return=${$route.fullPath}`"
-                        :disabled="$route.fullPath.startsWith('/actions')"
-                        variant="soft"
-                        color="secondary">
-                        <span class="max-lg:hidden">Activity</span>
-                    </UButton>
-                </UTooltip>
-                <UTooltip text="New chapters by day, and what's expected next">
-                    <UButton
-                        class="max-sm:hidden"
-                        icon="i-lucide-calendar-days"
-                        to="/calendar"
-                        variant="soft"
-                        color="secondary"
-                        aria-label="Release calendar">
-                        <span class="max-lg:hidden">Calendar</span>
-                    </UButton>
-                </UTooltip>
-                <UButton icon="i-lucide-plus" to="/search" color="primary">
-                    <template #default>
-                        <span class="max-sm:hidden">Add manga</span>
-                    </template>
+                <UButton icon="i-lucide-plus" to="/search" color="primary" class="whitespace-nowrap">
+                    <span class="max-sm:hidden">Add manga</span>
                 </UButton>
                 <UTooltip text="Switch light / dark mode">
-                    <UColorModeButton color="secondary" class="max-sm:hidden" />
+                    <UColorModeButton color="neutral" variant="ghost" class="max-sm:hidden" />
                 </UTooltip>
-                <UButton icon="i-lucide-settings" variant="ghost" to="/settings" color="secondary" aria-label="Settings">
-                    <span class="max-lg:hidden">Settings</span>
-                </UButton>
+                <UDropdownMenu :items="[links]" :content="{ align: 'end' }">
+                    <UButton icon="i-lucide-ellipsis" color="neutral" variant="ghost" aria-label="More links" class="max-lg:hidden" />
+                </UDropdownMenu>
                 <UTooltip v-if="auth.status.value?.enabled && auth.status.value.loggedIn" :text="`Log out ${auth.status.value.username ?? ''}`">
-                    <UButton icon="i-lucide-log-out" variant="ghost" color="secondary" aria-label="Log out" @click="auth.logout()" />
+                    <UButton icon="i-lucide-log-out" variant="ghost" color="neutral" aria-label="Log out" @click="auth.logout()" />
                 </UTooltip>
             </template>
         </UHeader>
         <StartupNotice />
         <UMain>
             <UPage>
-                <NuxtPage />
+                <!-- The same centred column as the header, so the page lines up with it on wide screens -->
+                <div class="w-full max-w-(--ui-container) mx-auto">
+                    <NuxtPage />
+                </div>
             </UPage>
         </UMain>
     </UApp>
@@ -79,20 +59,38 @@ import type { NavigationMenuItem } from '#ui/components/NavigationMenu.vue';
 const auth = useAuth();
 
 const colorMode = useColorMode();
-const phoneItems = computed<NavigationMenuItem[]>(() => [
-    { label: 'Activity', to: '/actions', icon: 'i-lucide-brick-wall-shield', class: 'min-sm:hidden' },
-    { label: 'Release calendar', to: '/calendar', icon: 'i-lucide-calendar-days', class: 'min-sm:hidden' },
+const route = useRoute();
+const pages = computed<NavigationMenuItem[]>(() => [
+    { label: 'Library', to: '/', icon: 'i-lucide-library-big', active: route.path === '/' || route.path.startsWith('/manga') },
+    {
+        label: 'Activity',
+        // Back goes to where you came from; not from Activity itself (that would nest the address forever)
+        to: route.path.startsWith('/actions') ? '/actions' : `/actions?return=${encodeURIComponent(route.fullPath)}`,
+        icon: 'i-lucide-activity',
+        active: route.path.startsWith('/actions'),
+    },
+    { label: 'Calendar', to: '/calendar', icon: 'i-lucide-calendar-days', active: route.path.startsWith('/calendar') },
+    { label: 'Settings', to: '/settings', icon: 'i-lucide-settings', active: route.path.startsWith('/settings') },
+]);
+
+// Phones: the light / dark switch is in the menu
+const phoneExtras = computed<NavigationMenuItem[]>(() => [
     {
         label: colorMode.value === 'dark' ? 'Light mode' : 'Dark mode',
         icon: colorMode.value === 'dark' ? 'i-lucide-sun' : 'i-lucide-moon',
-        class: 'min-sm:hidden',
         onSelect: () => (colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'),
     },
 ]);
 
-const items = computed<NavigationMenuItem[]>(() => [
-    { label: 'API', to: 'https://github.com/C9Glax/tranga', icon: 'i-lucide-github', target: '_blank' },
-    { label: 'Website', to: 'https://github.com/C9Glax/tranga-website', icon: 'i-lucide-github', target: '_blank' },
-    { label: 'Swagger', to: `${useRuntimeConfig().public.openFetch.api.baseURL}swagger`, icon: 'i-lucide-book-open', target: '_blank' },
+// For developers: source code and API docs ("…" menu)
+const links = computed(() => [
+    { label: 'Tranga-Plus API on GitHub', to: 'https://github.com/croissantpigbear/tranga/tree/tranga-plus', icon: 'i-lucide-github', target: '_blank' },
+    {
+        label: 'Tranga-Plus website on GitHub',
+        to: 'https://github.com/croissantpigbear/tranga-website/tree/tranga-plus',
+        icon: 'i-lucide-github',
+        target: '_blank',
+    },
+    { label: 'API documentation (Swagger)', to: `${useRuntimeConfig().public.openFetch.api.baseURL}swagger`, icon: 'i-lucide-book-open', target: '_blank' },
 ]);
 </script>

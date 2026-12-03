@@ -2,7 +2,8 @@
     <UPageBody v-if="loading">
         <UPageHero title="Loading..." />
     </UPageBody>
-    <UPageBody v-else v-bind="$props" class="mt-0 pb-0 px-4 h-full">
+    <!-- space-y-0: Nuxt UI puts 3rem between every block of a page body, which left big gaps around the filters -->
+    <UPageBody v-else v-bind="$props" class="mt-0 pb-0 px-4 h-full space-y-0">
         <template v-for="(_, slotName) in $slots" #[slotName]>
             <slot :name="slotName" />
         </template>

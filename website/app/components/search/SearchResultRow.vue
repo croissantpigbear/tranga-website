@@ -23,7 +23,7 @@
             <p v-if="subtitle" class="text-sm text-toned truncate" :title="subtitle">{{ subtitle }}</p>
             <p v-if="credits.length || year" class="text-xs text-muted truncate">
                 <template v-for="(c, i) in credits" :key="c.label">
-                    <span v-if="i > 0" class="text-dimmed"> · </span><span class="text-dimmed">{{ c.label }} </span>{{ c.value }}
+                    <span v-if="i > 0" class="text-dimmed mx-1.5">·</span><span class="text-dimmed mr-1">{{ c.label }}</span>{{ c.value }}
                 </template>
                 <template v-if="year"><span v-if="credits.length" class="text-dimmed"> · </span>{{ year }}</template>
             </p>

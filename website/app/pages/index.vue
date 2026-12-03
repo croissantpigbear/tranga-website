@@ -86,7 +86,7 @@
             v-model="filter"
             :options="{ ...libraryIndex.options.value, websites: downloadWebsites }"
             :progress="libraryIndex.progress"
-            class="min-md:mx-4 max-md:mx-0 mt-2 mr-7" />
+            class="min-md:mx-4 max-md:mx-0 mt-1 mb-2 mr-7" />
         <div v-if="!filtering && manga?.length && libraryManga.length === 0" class="flex flex-col items-center gap-2 py-16 text-muted text-sm">
             <UIcon name="i-lucide-library-big" class="size-8 text-dimmed" />
             <p>No series in this library yet.</p>

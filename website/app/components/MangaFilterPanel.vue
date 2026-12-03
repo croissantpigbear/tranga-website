@@ -1,6 +1,6 @@
 <template>
     <div class="rounded-lg border border-default bg-elevated/40 p-3 flex flex-col gap-3">
-        <div class="grid grid-cols-1 min-sm:grid-cols-2 min-xl:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 min-sm:grid-cols-2 min-xl:grid-cols-3 min-2xl:grid-cols-4 gap-x-4 gap-y-3">
             <UFormField label="Status" hint="any of">
                 <USelectMenu
                     v-model="filter.statuses"

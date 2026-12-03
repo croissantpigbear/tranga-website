@@ -13,7 +13,7 @@
         @keydown.enter="(e: KeyboardEvent) => $emit('click', manga, e)"
         @keydown.space.prevent="(e: KeyboardEvent) => selectable && $emit('click', manga, e)">
         <!-- Refresh from source (hidden while selecting) -->
-        <div v-if="!selectable" class="absolute top-2 right-2 z-10" @click.stop @keydown.enter.stop @keydown.space.stop>
+        <div v-if="!selectable" class="min-md:hidden absolute top-2 right-2 z-10" @click.stop @keydown.enter.stop @keydown.space.stop>
             <UTooltip :text="canRefresh ? 'Check the website for new chapters now' : 'Not set to download from any website'">
                 <UButton
                     icon="i-lucide-refresh-cw"
@@ -51,8 +51,8 @@
                 </p>
                 <p v-if="credits.length" class="text-sm max-sm:text-xs text-muted truncate mt-0.5" :title="creditsTitle">
                     <template v-for="(c, i) in credits" :key="c.label">
-                        <span v-if="i > 0" class="text-dimmed"> · </span>
-                        <span class="text-dimmed">{{ c.label }} </span>{{ c.value }}
+                        <span v-if="i > 0" class="text-dimmed mx-1.5">·</span>
+                        <span class="text-dimmed mr-1">{{ c.label }}</span>{{ c.value }}
                     </template>
                 </p>
             </div>
@@ -99,8 +99,8 @@
         </div>
 
         <!-- Metadata column on wide screens -->
-        <div class="max-md:hidden shrink-0 w-64 min-2xl:w-[30rem] flex flex-col gap-3 pt-12">
-            <div class="flex flex-col min-2xl:flex-row min-2xl:items-center gap-3 min-2xl:gap-6">
+        <div class="max-md:hidden shrink-0 w-64 min-2xl:w-[28rem] flex flex-col gap-3 pt-1">
+            <div class="flex flex-row flex-wrap items-center gap-x-6 gap-y-3">
                 <div class="flex flex-row items-center gap-2">
                     <UIcon name="i-lucide-activity" class="text-dimmed size-4" />
                     <MangaReleaseStatusBadge :status="manga.releaseStatus" />
@@ -110,6 +110,22 @@
                     <div class="flex flex-row flex-wrap -m-1">
                         <MangaconnectorIcon v-for="m in manga.mangaConnectorIds" v-bind="m" :key="m.key" />
                     </div>
+                </div>
+                <!-- Check the website now: with the details it refreshes -->
+                <div v-if="!selectable" class="ml-auto" @click.stop @keydown.enter.stop @keydown.space.stop>
+                    <UTooltip :text="canRefresh ? 'Check the website for new chapters now' : 'Not set to download from any website'">
+                        <UButton
+                            icon="i-lucide-refresh-cw"
+                            size="xs"
+                            variant="soft"
+                            color="neutral"
+                            :aria-label="`Refresh ${manga.name}`"
+                            :disabled="!canRefresh"
+                            :loading="isRefreshing(manga.key)"
+                            @click="refreshManga([manga])">
+                            Check now
+                        </UButton>
+                    </UTooltip>
                 </div>
             </div>
             <template v-if="loading">
@@ -271,8 +287,9 @@ function publishedFact(d: MangaOverviewDetails, mu: MangaUpdatesInfo | null | un
     const start = mu?.startYear ?? (d.year ? String(d.year) : undefined);
     if (!start) return na(label, icon);
     const stillRunning = props.manga.releaseStatus === 'Continuing' || props.manga.releaseStatus === 'OnHiatus';
-    const end = mu?.endYear ?? (stillRunning ? 'ongoing' : NA);
-    return { label, icon, value: `${start} – ${end}` };
+    // "2008 – 2019", "2024 – ongoing", or just "2011" when the end year isn't known
+    const end = mu?.endYear ?? (stillRunning ? 'ongoing' : undefined);
+    return { label, icon, value: end && end !== start ? `${start} – ${end}` : start };
 }
 
 // Always the same fields in the same order (N/A when unknown), so rows line up

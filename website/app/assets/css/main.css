@@ -7,6 +7,8 @@
 }
 
 :root {
+    /* Header and pages share one centred column (Nuxt UI's default is 80rem; a little wider for big screens) */
+    --ui-container: 100rem;
     --mangacover-width: 240px;
     --mangacover-height: 350px;
     --mangacover-width-sm: 150px;
