@@ -4494,6 +4494,13 @@
             "minLength": 16,
             "type": "string",
             "description": "Unique Identifier of the DTO"
+          },
+          "libraryId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Download folder (FileLibrary) of the Manga, if one is chosen"
           }
         },
         "additionalProperties": false,
@@ -4610,7 +4617,7 @@
             "nullable": true
           }
         },
-        "additionalProperties": { }
+        "additionalProperties": {}
       },
       "Stats": {
         "type": "object",

@@ -40,12 +40,15 @@ Fork of <a href="https://github.com/C9Glax/tranga-website">C9Glax/tranga-website
 - Every series with its cover, alternative title, writer and artist, synopsis, release status and age rating.
 - At a glance: chapters downloaded, latest chapter, last download, newer chapters on MangaUpdates, volumes, years published, rating.
 - Website icons show where each series downloads from.
+- **Library picker:** with more than one download folder (e.g. Shounen and Josei), show one library at a time, all of
+  them, or series without a library. Remembered in this browser.
 - **Search** by title, including alternative titles ("Rent-A-Girlfriend" finds "Kanojo, Okarishimasu").
 - **Filter** by status, downloading or not (to find series added by accident), translation probably dropped, age rating,
   genre, writer, artist or publisher. Sort A–Z with a jump bar. Switch between list and cover view.
 - Badges on covers and rows for series officially licensed in English or whose translation looks dropped.
 - Adult covers can be blurred (Settings → Appearance).
-- **Select** several series to check them for new chapters or delete them together.
+- **Select** several series to check them for new chapters, **move them to another library** (their folders, chapters and
+  covers move too), or delete them together.
 
 ### Add manga (search)
 

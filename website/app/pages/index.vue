@@ -2,7 +2,16 @@
     <LoadingPage :loading="status === 'pending'">
         <div
             class="sticky top-(--ui-header-height) z-20 flex flex-row flex-wrap justify-between items-center gap-2 min-md:mx-4 max-md:mx-0 mt-2 py-2 bg-default/90 backdrop-blur">
-            <div v-if="!selecting" class="flex flex-row items-center gap-3 grow min-w-0">
+            <div v-if="!selecting" class="flex flex-row flex-wrap items-center gap-3 grow min-w-0">
+                <USelect
+                    v-if="showLibraryPicker"
+                    v-model="libraryFilter"
+                    :items="libraryItems"
+                    value-key="value"
+                    icon="i-lucide-library-big"
+                    size="sm"
+                    class="w-56"
+                    aria-label="Library" />
                 <UInput
                     v-model="search"
                     icon="i-lucide-search"
@@ -16,8 +25,8 @@
                     </template>
                 </UInput>
                 <p class="text-muted text-sm shrink-0">
-                    <template v-if="filtering">{{ sortedManga.length }} of {{ manga?.length ?? 0 }} manga</template>
-                    <template v-else>{{ manga?.length ?? 0 }} manga</template>
+                    <template v-if="filtering">{{ sortedManga.length }} of {{ libraryManga.length }} manga</template>
+                    <template v-else>{{ libraryManga.length }} manga</template>
                 </p>
             </div>
             <div v-else class="flex flex-row items-center gap-2">
@@ -47,6 +56,11 @@
                         @click="refreshSelected">
                         Refresh
                     </UButton>
+                    <UDropdownMenu v-if="libraries?.length" :items="moveItems" :disabled="selected.length === 0">
+                        <UButton size="sm" color="secondary" variant="soft" icon="i-lucide-folder-input" :disabled="selected.length === 0">
+                            Move to library
+                        </UButton>
+                    </UDropdownMenu>
                     <UButton size="sm" color="error" icon="i-lucide-trash-2" :disabled="selected.length === 0" @click="confirmOpen = true">
                         Delete
                     </UButton>
@@ -71,6 +85,11 @@
             :options="libraryIndex.options.value"
             :progress="libraryIndex.progress"
             class="min-md:mx-4 max-md:mx-0 mt-2 mr-7" />
+        <div v-if="!filtering && manga?.length && libraryManga.length === 0" class="flex flex-col items-center gap-2 py-16 text-muted text-sm">
+            <UIcon name="i-lucide-library-big" class="size-8 text-dimmed" />
+            <p>No series in this library yet.</p>
+            <UButton size="sm" variant="outline" color="neutral" @click="libraryFilter = 'all'">Show all libraries</UButton>
+        </div>
         <div v-if="filtering && sortedManga.length === 0" class="flex flex-col items-center gap-2 py-16 text-muted text-sm">
             <UIcon name="i-lucide-filter-x" class="size-8 text-dimmed" />
             <p v-if="searching && !filterCount">No titles match “{{ search.trim() }}”.</p>
@@ -92,6 +111,22 @@
             @click="(m) => navigateTo(`/manga/${m.key}`)" />
         <AlphabetNav v-if="sortedManga.length" :letters="letters" @jump="jumpToLetter" />
         <MangaDeleteModal v-model:open="confirmOpen" :manga="selectedManga" @deleted="onDeleted" />
+        <ConfirmDialog
+            v-model:open="moveOpen"
+            :title="`Move ${selected.length} ${selected.length === 1 ? 'series' : 'series'} to ${moveTarget?.libraryName ?? ''}`"
+            confirm-label="Move"
+            icon="i-lucide-folder-input"
+            color="primary"
+            :action="moveSelected">
+            <p>
+                Each series' folder, with its downloaded chapters and cover, is moved into
+                <span class="font-medium">{{ moveTarget?.basePath }}</span>, and new chapters download there.
+            </p>
+            <p class="text-muted">
+                Series already in that library are left as they are. Moving many large series can take a while; it happens in the
+                background (Activity → All jobs). Afterwards, rescan the libraries in Kavita or Komga if they don't update by themselves.
+            </p>
+        </ConfirmDialog>
     </LoadingPage>
 </template>
 
@@ -147,9 +182,52 @@ watch(
     { immediate: true }
 );
 
+// Library picker: one download folder at a time, all of them, or series without one (remembered in this browser)
+const { data: libraries } = useApi('/v2/FileLibrary', { key: FetchKeys.FileLibraries, server: false });
+const LIBRARY_KEY = 'tranga-home-library';
+const libraryFilter = useState<string>('home-library', () => 'all');
+// The page is pre-built, so the saved choice is read once it runs in the browser
+onMounted(() => {
+    try {
+        const saved = localStorage.getItem(LIBRARY_KEY);
+        if (saved) libraryFilter.value = saved;
+    } catch {
+        /* storage blocked */
+    }
+    watch(libraryFilter, (v) => {
+        try {
+            localStorage.setItem(LIBRARY_KEY, v);
+        } catch {
+            /* storage blocked */
+        }
+    });
+});
+// A library that was removed: back to all
+watch([libraries, libraryFilter], ([libs, v]) => {
+    if (libs && v !== 'all' && v !== 'none' && !libs.some((l) => l.key === v)) libraryFilter.value = 'all';
+});
+const withoutLibrary = computed(() => (manga.value ?? []).filter((m) => !m.libraryId).length);
+const showLibraryPicker = computed(() => (libraries.value?.length ?? 0) > 1 || ((libraries.value?.length ?? 0) > 0 && withoutLibrary.value > 0));
+const libraryItems = computed(() => {
+    const count = (key: string) => (manga.value ?? []).filter((m) => m.libraryId === key).length;
+    return [
+        { value: 'all', label: `All libraries (${manga.value?.length ?? 0})` },
+        ...(libraries.value ?? [])
+            .map((l) => ({ value: l.key, label: `${l.libraryName} (${count(l.key)})` }))
+            .sort((a, b) => a.label.localeCompare(b.label)),
+        ...(withoutLibrary.value ? [{ value: 'none', label: `No library (${withoutLibrary.value})` }] : []),
+    ];
+});
+const libraryManga = computed(() => {
+    const all = manga.value ?? [];
+    if (!showLibraryPicker.value || libraryFilter.value === 'all') return all;
+    if (libraryFilter.value === 'none') return all.filter((m) => !m.libraryId);
+    return all.filter((m) => m.libraryId === libraryFilter.value);
+});
+
 const filteredManga = computed(() =>
     filtering.value
-        ? (manga.value ?? []).filter(
+        ? libraryManga.value.filter(
               (m) =>
                   (titleMatchesSearch(m.name, search.value) ||
                       (altTitles.value[m.key] ?? []).some((t) => titleMatchesSearch(t, search.value))) &&
@@ -158,7 +236,7 @@ const filteredManga = computed(() =>
                           translationDropped: translationWatch.dropped.value.has(m.key),
                       }))
           )
-        : (manga.value ?? [])
+        : libraryManga.value
 );
 
 // A–Z order, with a jump bar on the right
@@ -189,6 +267,48 @@ function exitSelect() {
     selecting.value = false;
     selected.value = [];
 }
+// Move the selected series to another library
+type FileLibrary = NonNullable<typeof libraries.value>[number];
+const moveOpen = ref(false);
+const moveTarget = ref<FileLibrary>();
+const moveItems = computed(() =>
+    (libraries.value ?? []).map((l) => ({
+        label: `${l.libraryName}`,
+        icon: 'i-lucide-folder',
+        onSelect: () => {
+            moveTarget.value = l;
+            moveOpen.value = true;
+        },
+    }))
+);
+const toast = useToast();
+async function moveSelected() {
+    const target = moveTarget.value;
+    if (!target) return;
+    const byKey = new Map((manga.value ?? []).map((m) => [m.key, m]));
+    const ids = selected.value.filter((k) => byKey.get(k)?.libraryId !== target.key);
+    let moved = 0;
+    const failed: string[] = [];
+    for (const id of ids) {
+        try {
+            await trangaApi.call(`v2/Manga/${encodeURIComponent(id)}/ChangeLibrary/${encodeURIComponent(target.key)}`, { method: 'POST' });
+            moved++;
+        } catch {
+            failed.push(byKey.get(id)?.name ?? id);
+        }
+    }
+    toast.add({
+        title: `Moved ${moved} ${moved === 1 ? 'series' : 'series'} to ${target.libraryName}`,
+        description: failed.length
+            ? `Couldn't move: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? ` and ${failed.length - 5} more` : ''}.`
+            : 'The folders are moved in the background.',
+        color: failed.length ? 'warning' : 'success',
+        icon: 'i-lucide-folder-input',
+    });
+    await refresh();
+    exitSelect();
+}
+
 const { refreshManga } = useMangaRefresh();
 const bulkRefreshing = ref(false);
 async function refreshSelected() {
