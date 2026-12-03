@@ -40,12 +40,18 @@ Fork of <a href="https://github.com/C9Glax/tranga-website">C9Glax/tranga-website
 - Every series with its cover, alternative title, writer and artist, synopsis, release status and age rating.
 - At a glance: chapters downloaded, latest chapter, last download, newer chapters on MangaUpdates, volumes, years published, rating.
 - Website icons show where each series downloads from.
-- **Filter** by status, age rating, genre, writer, artist or publisher. Sort A–Z with a jump bar. Switch between list and cover view.
+- **Search** by title, including alternative titles ("Rent-A-Girlfriend" finds "Kanojo, Okarishimasu").
+- **Filter** by status, downloading or not (to find series added by accident), translation probably dropped, age rating,
+  genre, writer, artist or publisher. Sort A–Z with a jump bar. Switch between list and cover view.
+- Badges on covers and rows for series officially licensed in English or whose translation looks dropped.
+- Adult covers can be blurred (Settings → Appearance).
 - **Select** several series to check them for new chapters or delete them together.
 
 ### Add manga (search)
 
 - Search one website or all of them, or **paste a link** to a manga's page on any supported website.
+- **Paste a MangaUpdates, AniList or MyAnimeList link:** Tranga looks up the series' title and searches all websites for
+  it, with the other titles to try if nothing's found.
 - Detailed results: cover, writers, year, synopsis, status, age rating, MangaUpdates rating and genres, and which websites have it.
 - Shows what's already in your library and warns about likely duplicates. "Title" and "Title [R18]" are recognised as different series.
 - Add one result or **select several** to add at once.
@@ -54,7 +60,11 @@ Fork of <a href="https://github.com/C9Glax/tranga-website">C9Glax/tranga-website
 
 ### Series page
 
-- Cover, all details, links, and buttons to open it in Kavita or Komga.
+- Cover, all details, links, and buttons that open the series itself in Kavita or Komga.
+- **Translation warning** when the translation looks dropped (Japan well ahead, nothing translated for months) or your
+  websites are behind. It shows the numbers it used, and **other websites that have the series and how far they are**,
+  with **Add website**. "Search other websites" works on any series.
+- Warning when the series is officially licensed in English or chapters disappear from MangaDex.
 - **Download card:**
   - Which **library** it saves to.
   - Which **websites** it downloads from, switched on or off.
@@ -64,6 +74,7 @@ Fork of <a href="https://github.com/C9Glax/tranga-website">C9Glax/tranga-website
   Download a single chapter from a chosen website, **Re-download** one (deletes the file and fetches it again, from any
   website that has it), or **delete** a chapter's file.
 - **Check for new chapters** now, view the **reader metadata** (ComicInfo.xml), **merge** a duplicate, or delete the series.
+  Merging keeps the series the arrow points to, and moves the other's websites, names and downloaded chapters into it.
 
 ### Calendar
 
@@ -91,21 +102,23 @@ Fork of <a href="https://github.com/C9Glax/tranga-website">C9Glax/tranga-website
 
 ### Settings
 
-Changes save immediately; no restart needed.
+Changes save immediately; no restart needed. The sections are in a menu on the left that stays in view as you scroll
+(a row you swipe sideways on a phone).
 
 | Section | What you can do |
 |---|---|
-| **Libraries** | Download folders, **Import existing** series folders, connect Komga / Kavita (with a connection test), when to tell them to rescan, send Tranga's covers to Kavita |
-| **Downloads** | Language, image compression, black and white |
+| **Libraries** | Download folders, **Import existing** series folders, connect Komga / Kavita (with a connection test), an optional **address for links** to them, when to tell them to rescan, send Tranga's covers to Kavita |
+| **Downloads** | Language, image compression, black and white, **dropped translations** (on/off, how many chapters behind and how many months without a release count) |
 | **Performance** | Presets for a Raspberry Pi / NAS or a desktop, or set downloads at once in total, per website, and pages at once |
 | **Schedules** | How often Tranga checks for new chapters, refreshes details and covers, sends notifications and tidies up, with recommended values and "Run now" |
 | **More websites** | Number of FMD2 websites, and a link to manage them |
 | **Naming** | Series folder and chapter file names, with a preview and a tool to rename existing folders |
+| **Appearance** | Adult covers: show, blur until clicked, or always blur (this browser) |
 | **Reader metadata** | ComicInfo.xml for Kavita / Komga. Update every downloaded chapter in one go. |
 | **Network** | FlareSolverr and the browser identity Tranga uses |
 | **Login** | Switch the optional login on or off, change user name and password, make an API key for other apps |
 | **Notifications** | Add, test and remove Gotify, Ntfy, Pushover or any webhook |
-| **Maintenance** | Daily backup status, **download or restore a settings backup**, **export the series list** (CSV), remove search leftovers, clear the activity log |
+| **Maintenance** | Daily backup status, **download or restore a settings backup**, **export the series list** (CSV), **possible duplicates** (merge or mark as not duplicates), remove search leftovers, clear the activity log |
 | **Stats** | Your library in numbers, and disk use |
 
 ### Add from a list
@@ -166,7 +179,8 @@ isn't called `tranga-api`. Uploads (FMD2 modules, settings backups) can be up to
 ## For developers
 
 - Branch: **`tranga-plus`**. Each push builds and publishes `ghcr.io/croissantpigbear/tranga-website:latest` for amd64
-  and arm64 (`.github/workflows/build-images.yml`).
+  and arm64 (`.github/workflows/build-images.yml`), and runs ESLint and a test build (`.github/workflows/checks.yml`).
+  Run `npx eslint .` before pushing.
 - Built with [Nuxt 4](https://nuxt.com) (static site), [Nuxt UI 4](https://ui.nuxt.com), Vue, Vite and Tailwind CSS, served by nginx.
 - Run it locally against a running API:
   ```bash
