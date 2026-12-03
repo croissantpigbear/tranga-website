@@ -1,6 +1,8 @@
 <template>
-    <LoadingPage :loading="status === 'pending'">
+    <!-- The loading screen only the first time: coming back, the list shows at once and is refreshed in the background -->
+    <LoadingPage :loading="status === 'pending' && !manga">
         <div
+            ref="toolbar"
             class="sticky top-(--ui-header-height) z-20 flex flex-row flex-wrap justify-between items-center gap-2 min-md:mx-4 max-md:mx-0 mt-2 py-2 bg-default/90 backdrop-blur">
             <div v-if="!selecting" class="flex flex-row flex-wrap items-center gap-3 grow min-w-0">
                 <USelect
@@ -134,8 +136,48 @@
 import type { AlphaLetter } from '~/utils/alphaIndex';
 import type { MangaFilter } from '~/utils/mangaFilter';
 
-const { data: manga, refresh, status } = await useApi('/v2/Manga', { key: FetchKeys.Manga.All, lazy: true, server: false });
+const { data: fetchedManga, refresh, status } = await useApi('/v2/Manga', { key: FetchKeys.Manga.All, lazy: true, server: false });
 onMounted(() => refresh());
+// Nuxt forgets fetched data when the page is left; a copy is kept so coming back shows the list at once
+const keptManga = useState<typeof fetchedManga.value>('home-manga-list', () => undefined);
+watch(fetchedManga, (m) => {
+    if (m) keptManga.value = m;
+});
+const manga = computed(() => fetchedManga.value ?? keptManga.value);
+
+// Coming back from a series page: scroll to where you were. On wide screens the page scrolls inside its own area,
+// on phones the whole window scrolls.
+const toolbar = ref<HTMLElement>();
+const savedScroll = useState('home-scroll', () => 0);
+function scroller(): HTMLElement | null {
+    let el = toolbar.value?.parentElement ?? null;
+    while (el && !['auto', 'scroll'].includes(getComputedStyle(el).overflowY)) el = el.parentElement;
+    return el && el.scrollHeight > el.clientHeight ? el : null;
+}
+onBeforeRouteLeave(() => {
+    savedScroll.value = scroller()?.scrollTop ?? window.scrollY;
+});
+async function restoreScroll() {
+    if (!savedScroll.value) return;
+    const top = savedScroll.value;
+    // Wait for the list (and its height) to be there
+    for (let i = 0; i < 20 && !toolbar.value; i++) await new Promise((r) => setTimeout(r, 50));
+    await nextTick();
+    const el = scroller();
+    if (el) el.scrollTop = top;
+    else window.scrollTo({ top });
+}
+onMounted(() => {
+    if (manga.value) restoreScroll();
+    else {
+        const stop = watch(manga, (m) => {
+            if (m) {
+                stop();
+                restoreScroll();
+            }
+        });
+    }
+});
 
 // Filters (kept while navigating within this visit). Status works instantly; the rest uses the library index.
 const filter = useState<MangaFilter>('manga-filter', emptyMangaFilter);
