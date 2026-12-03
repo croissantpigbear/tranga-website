@@ -7,10 +7,15 @@ export function useTrangaApi() {
     const base = config.public.openFetch.api.baseURL;
     const router = useRouter();
 
-    function call<T = unknown>(path: string, opts: { method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown; query?: Record<string, string> } = {}) {
+    function call<T = unknown>(
+        path: string,
+        opts: { method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown; query?: Record<string, string>; timeout?: number } = {}
+    ) {
         const hasBody = opts.body !== undefined;
         return $fetch<T>(`${base}${path.replace(/^\//, '')}`, {
             method: opts.method ?? 'GET',
+            // A request the API never answers fails after a while, instead of leaving a page loading forever
+            timeout: opts.timeout ?? 300_000,
             query: opts.query,
             body: hasBody ? JSON.stringify(opts.body) : undefined,
             headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,

@@ -123,6 +123,7 @@ async function findElsewhere() {
     try {
         const found = await api.call<ElsewhereAlternative[]>(`v2/TranslationWatch/${encodeURIComponent(props.mangaId)}/FindElsewhere`, {
             method: 'POST',
+            timeout: 600_000, // searches every website; can take minutes
         });
         if (entry.value) entry.value = { ...entry.value, alternatives: found, alternativesCheckedUtc: new Date().toISOString() };
         else await load();

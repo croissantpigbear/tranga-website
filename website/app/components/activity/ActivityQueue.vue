@@ -195,7 +195,7 @@ interface DownloadJob {
 const downloads = ref<DownloadJob[]>([]);
 async function loadDownloads() {
     try {
-        const jobs = await api.call<DownloadJob[]>('v2/Activity/Workers');
+        const jobs = await api.call<DownloadJob[]>('v2/Activity/Workers', { timeout: 20_000 });
         downloads.value = jobs.filter((j) => j.type === 'DownloadChapterFromMangaconnectorWorker' && j.state === 'Running' && j.mangaId);
     } catch {
         downloads.value = []; // older API: no progress bars

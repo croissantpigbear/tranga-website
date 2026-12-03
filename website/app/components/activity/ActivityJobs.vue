@@ -3,6 +3,13 @@
         <p v-if="supported === false" class="text-sm text-warning">
             Showing what Tranga is doing needs a newer Tranga API (the Activity update).
         </p>
+        <UAlert
+            v-else-if="!jobs && loadError"
+            color="error"
+            variant="subtle"
+            icon="i-lucide-circle-x"
+            title="Couldn't load the jobs"
+            :description="`${loadError} Trying again every few seconds; Activity → Logs may say why.`" />
         <USkeleton v-else-if="!jobs" class="h-40 w-full" />
         <template v-else>
             <!-- Running -->
@@ -135,6 +142,7 @@ const api = useTrangaApi();
 const toast = useToast();
 
 const jobs = ref<ActivityJob[]>();
+const loadError = ref('');
 const supported = ref<boolean>();
 const showAllWaiting = ref(false);
 const stopping = ref<string>();
@@ -152,14 +160,16 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 async function load() {
     clearTimeout(timer);
     try {
-        jobs.value = await api.call<ActivityJob[]>('v2/Activity/Workers');
+        jobs.value = await api.call<ActivityJob[]>('v2/Activity/Workers', { timeout: 20_000 });
         supported.value = true;
+        loadError.value = '';
         emit('count', running.value.length);
     } catch (e) {
         if (api.statusOf(e) === 404 || api.statusOf(e) === 405) {
             supported.value = false;
             return;
         }
+        loadError.value = api.messageOf(e);
     }
     // Poll quickly while the tab is open, slowly in the background (for the tab badge)
     timer = setTimeout(load, props.active ? 3000 : 20000);
