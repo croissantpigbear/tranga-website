@@ -111,6 +111,16 @@ const search = useState('manga-search', () => '');
 const searching = computed(() => searchText(search.value).length > 0);
 const filtering = computed(() => filterCount.value > 0 || searching.value);
 const libraryIndex = useLibraryIndex();
+const translationWatch = useTranslationWatch();
+
+// Links like /?translation=dropped (from Settings) open with that filter
+const route = useRoute();
+onMounted(() => {
+    if (route.query.translation === 'dropped') {
+        filter.value = { ...emptyMangaFilter(), translation: ['dropped'] };
+        filterOpen.value = true;
+    }
+});
 
 // Index details in the background once filters have been used in this browser (and after that, for new manga)
 watch(
@@ -126,7 +136,10 @@ const filteredManga = computed(() =>
         ? (manga.value ?? []).filter(
               (m) =>
                   titleMatchesSearch(m.name, search.value) &&
-                  (filterCount.value === 0 || mangaMatchesFilter(m, libraryIndex.facets.get(m.key), filter.value))
+                  (filterCount.value === 0 ||
+                      mangaMatchesFilter(m, libraryIndex.facets.get(m.key), filter.value, {
+                          translationDropped: translationWatch.dropped.value.has(m.key),
+                      }))
           )
         : (manga.value ?? [])
 );

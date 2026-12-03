@@ -28,6 +28,8 @@
                     <SettingsSaveStatus :state="bwSave.state.value" :error="bwSave.error.value" />
                 </div>
             </UFormField>
+
+            <SettingsTranslationWatch />
         </template>
         <USkeleton v-else class="h-32 w-full" />
     </SettingsSection>

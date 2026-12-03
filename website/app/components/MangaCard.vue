@@ -31,10 +31,15 @@ const props = defineProps<MangaCardProps>();
 
 // Officially licensed / chapters removed from MangaDex (see the series page for details)
 const { byManga } = useLicenseWatch();
+// Translation probably dropped (see the series page for details)
+const { dropped } = useTranslationWatch();
 const warning = computed(() => {
+    const parts: string[] = [];
     const e = byManga.value.get(props.manga.key);
-    if (!e) return '';
-    return e.officialUrl ? 'Officially licensed in English: fan translations may stop' : `${e.removedChapters} chapters removed from MangaDex`;
+    if (e) parts.push(e.officialUrl ? 'Officially licensed in English: fan translations may stop' : `${e.removedChapters} chapters removed from MangaDex`);
+    const t = dropped.value.get(props.manga.key);
+    if (t) parts.push(`Translation probably dropped: ${t.reason}`);
+    return parts.join(' · ');
 });
 
 export interface MangaCardProps extends /* @vue-ignore */ PageCardProps {

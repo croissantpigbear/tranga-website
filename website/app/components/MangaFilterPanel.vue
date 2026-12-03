@@ -23,6 +23,17 @@
                     icon="i-lucide-cloud-download"
                     class="w-full" />
             </UFormField>
+            <UFormField label="Translation">
+                <USelectMenu
+                    v-model="filter.translation"
+                    :items="translationItems"
+                    value-key="value"
+                    multiple
+                    :search-input="false"
+                    placeholder="Any"
+                    icon="i-lucide-languages"
+                    class="w-full" />
+            </UFormField>
             <UFormField label="Age rating" hint="any of">
                 <USelectMenu
                     v-model="filter.ratings"
@@ -116,6 +127,10 @@ const statusItems = (['Continuing', 'Completed', 'OnHiatus', 'Cancelled', 'Unrel
 const downloadingItems: { value: DownloadingFilterValue; label: string; icon: string }[] = [
     { value: 'yes', label: 'Downloading', icon: 'i-lucide-cloud-check' },
     { value: 'no', label: 'Not downloading (no website set)', icon: 'i-lucide-cloud-off' },
+];
+
+const translationItems: { value: 'dropped'; label: string; icon: string }[] = [
+    { value: 'dropped', label: 'Probably dropped by translators', icon: 'i-lucide-languages' },
 ];
 
 const ratingItems: { value: RatingFilterValue; label: string }[] = [

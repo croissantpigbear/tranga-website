@@ -21,6 +21,8 @@ export interface MangaFilter {
     statuses: string[];
     /** Whether a website is set to download the series (any of) */
     downloading: DownloadingFilterValue[];
+    /** Translation looks dropped */
+    translation: 'dropped'[];
     /** Content rating (any of) */
     ratings: RatingFilterValue[];
     /** any of */
@@ -33,7 +35,7 @@ export interface MangaFilter {
     genres: string[];
 }
 
-export const emptyMangaFilter = (): MangaFilter => ({ statuses: [], downloading: [], ratings: [], writers: [], artists: [], publishers: [], genres: [] });
+export const emptyMangaFilter = (): MangaFilter => ({ statuses: [], downloading: [], translation: [], ratings: [], writers: [], artists: [], publishers: [], genres: [] });
 
 export function activeFilterCount(f: MangaFilter): number {
     return (Object.values(f) as (string[] | undefined)[]).reduce((n, v) => n + (v?.length ?? 0), 0);
@@ -83,9 +85,11 @@ const hasAll = (have: string[], wanted: string[]) => {
 export function mangaMatchesFilter(
     m: { releaseStatus?: string | null; mangaConnectorIds?: { useForDownload: boolean }[] | null },
     facets: MangaFacets | undefined,
-    f: MangaFilter
+    f: MangaFilter,
+    flags: { translationDropped?: boolean } = {}
 ): boolean {
     if (f.statuses.length && !f.statuses.includes(m.releaseStatus ?? '')) return false;
+    if (f.translation?.length && !flags.translationDropped) return false;
     if (f.downloading?.length && !f.downloading.includes(isDownloading(m) ? 'yes' : 'no')) return false;
     if (!filterNeedsFacets(f)) return true;
     if (!facets) return false;
