@@ -1,32 +1,50 @@
 <template>
     <TrangaPage>
-        <div class="max-w-4xl mx-auto w-full flex flex-col gap-4 pb-8">
+        <div class="max-w-6xl mx-auto w-full flex min-md:flex-row flex-col gap-6 pb-8">
+            <!-- Sections: a menu on the left that stays in view (wide screens), a row of buttons on phones -->
+            <nav
+                ref="menu"
+                class="shrink-0 min-md:w-52 min-md:self-start max-md:w-full max-md:min-w-0 z-20 bg-default flex min-md:flex-col max-md:flex-row max-md:overflow-x-auto max-md:whitespace-nowrap gap-1 sticky min-md:top-0 max-md:top-(--ui-header-height) max-md:py-2 max-md:border-b max-md:border-default"
+                aria-label="Settings sections">
+                <button
+                    v-for="sec in sections"
+                    :key="sec.id"
+                    type="button"
+                    :aria-current="current === sec.id ? 'true' : undefined"
+                    :class="[
+                        'flex flex-row items-center gap-2 px-3 py-1.5 rounded-md text-sm text-left transition-colors',
+                        current === sec.id ? 'bg-primary/10 text-primary font-medium' : 'text-muted hover:text-default hover:bg-elevated',
+                    ]"
+                    :data-section="sec.id"
+                    class="shrink-0"
+                    @click="jump(sec.id)">
+                    <UIcon :name="sec.icon" class="size-4 shrink-0" />
+                    {{ sec.label }}
+                </button>
+            </nav>
+            <div class="grow min-w-0 max-w-4xl flex flex-col gap-4">
             <div class="flex flex-col gap-2">
                 <h1 class="text-3xl font-bold">Settings</h1>
                 <div v-if="settingsStatus === 'error'" class="text-sm">
                     <p class="text-warning">Unable to connect to the Tranga API.</p>
                     <p class="text-muted">NUXT_PUBLIC_OPEN_FETCH_API_BASE_URL: {{ $config.public.openFetch.api.baseURL }}</p>
                 </div>
-                <nav class="flex flex-row flex-wrap gap-1">
-                    <UButton v-for="s in sections" :key="s.id" size="xs" variant="soft" color="neutral" :icon="s.icon" @click="jump(s.id)">
-                        {{ s.label }}
-                    </UButton>
-                </nav>
             </div>
 
-            <SettingsLibraries id="libraries" :settings="settings" class="scroll-mt-4" @add-library="addLibraryModal.open()" @connect="onConnect" />
-            <SettingsDownloads id="downloads" :settings="settings" class="scroll-mt-4" />
-            <SettingsPerformance id="performance" class="scroll-mt-4" />
-            <SettingsSchedules id="schedules" class="scroll-mt-4" />
-            <SettingsFmd id="fmd" class="scroll-mt-4" />
-            <SettingsNaming id="naming" :settings="settings" class="scroll-mt-4" />
-            <SettingsAppearance id="appearance" class="scroll-mt-4" />
-            <SettingsComicInfo id="metadata" class="scroll-mt-4" />
-            <SettingsNetwork id="network" :settings="settings" class="scroll-mt-4" />
-            <SettingsLogin id="login" class="scroll-mt-4" />
-            <SettingsNotifications id="notifications" class="scroll-mt-4" @add="onAddNotification" />
-            <SettingsMaintenance id="maintenance" class="scroll-mt-4" />
-            <SettingsStats id="stats" class="scroll-mt-4" />
+            <SettingsLibraries id="libraries" :settings="settings" class="scroll-mt-4 max-md:scroll-mt-[calc(var(--ui-header-height)+3.5rem)]" @add-library="addLibraryModal.open()" @connect="onConnect" />
+            <SettingsDownloads id="downloads" :settings="settings" class="scroll-mt-4 max-md:scroll-mt-[calc(var(--ui-header-height)+3.5rem)]" />
+            <SettingsPerformance id="performance" class="scroll-mt-4 max-md:scroll-mt-[calc(var(--ui-header-height)+3.5rem)]" />
+            <SettingsSchedules id="schedules" class="scroll-mt-4 max-md:scroll-mt-[calc(var(--ui-header-height)+3.5rem)]" />
+            <SettingsFmd id="fmd" class="scroll-mt-4 max-md:scroll-mt-[calc(var(--ui-header-height)+3.5rem)]" />
+            <SettingsNaming id="naming" :settings="settings" class="scroll-mt-4 max-md:scroll-mt-[calc(var(--ui-header-height)+3.5rem)]" />
+            <SettingsAppearance id="appearance" class="scroll-mt-4 max-md:scroll-mt-[calc(var(--ui-header-height)+3.5rem)]" />
+            <SettingsComicInfo id="metadata" class="scroll-mt-4 max-md:scroll-mt-[calc(var(--ui-header-height)+3.5rem)]" />
+            <SettingsNetwork id="network" :settings="settings" class="scroll-mt-4 max-md:scroll-mt-[calc(var(--ui-header-height)+3.5rem)]" />
+            <SettingsLogin id="login" class="scroll-mt-4 max-md:scroll-mt-[calc(var(--ui-header-height)+3.5rem)]" />
+            <SettingsNotifications id="notifications" class="scroll-mt-4 max-md:scroll-mt-[calc(var(--ui-header-height)+3.5rem)]" @add="onAddNotification" />
+            <SettingsMaintenance id="maintenance" class="scroll-mt-4 max-md:scroll-mt-[calc(var(--ui-header-height)+3.5rem)]" />
+            <SettingsStats id="stats" class="scroll-mt-4 max-md:scroll-mt-[calc(var(--ui-header-height)+3.5rem)]" />
+            </div>
         </div>
     </TrangaPage>
 </template>
@@ -72,7 +90,53 @@ const sections = [
     { id: 'maintenance', label: 'Maintenance', icon: 'i-lucide-wrench' },
     { id: 'stats', label: 'Stats', icon: 'i-lucide-chart-no-axes-column' },
 ];
-const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+// The section in view is highlighted in the menu
+const current = ref(sections[0]!.id);
+const menu = ref<HTMLElement>();
+let scroller: HTMLElement | Window = window;
+function updateCurrent() {
+    const top = scroller instanceof Window ? 0 : scroller.getBoundingClientRect().top;
+    // The last section whose heading has passed the top (plus a little), or the last one at the bottom of the page
+    const offset = scroller instanceof Window ? (menu.value?.getBoundingClientRect().bottom ?? 120) + 40 : top + 80;
+    let found = sections[0]!.id;
+    for (const sec of sections) {
+        const el = document.getElementById(sec.id);
+        if (el && el.getBoundingClientRect().top <= offset) found = sec.id;
+    }
+    const atBottom =
+        scroller instanceof Window
+            ? window.innerHeight + window.scrollY >= document.body.scrollHeight - 4
+            : scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4;
+    current.value = atBottom ? sections[sections.length - 1]!.id : found;
+}
+onMounted(() => {
+    // Wide screens: the page content scrolls in its own area; phones: the whole window scrolls
+    let el = menu.value?.parentElement ?? null;
+    while (el && !['auto', 'scroll'].includes(getComputedStyle(el).overflowY)) el = el.parentElement;
+    scroller = el && el.scrollHeight > el.clientHeight ? el : window;
+    scroller.addEventListener('scroll', updateCurrent, { passive: true });
+    window.addEventListener('resize', updateCurrent);
+    // Links like /settings#libraries open at that section
+    const hash = useRoute().hash.slice(1);
+    if (hash && sections.some((sec) => sec.id === hash)) setTimeout(() => jump(hash, 'auto'), 300);
+    updateCurrent();
+});
+onBeforeUnmount(() => {
+    scroller.removeEventListener('scroll', updateCurrent);
+    window.removeEventListener('resize', updateCurrent);
+});
+// Phones: keep the highlighted button in view in the sideways-scrolling row
+// (scrolls only the row: scrollIntoView would also move the page and cancel a jump in progress)
+watch(current, (id) => {
+    const nav = menu.value;
+    const button = nav?.querySelector<HTMLElement>(`[data-section="${id}"]`);
+    if (!nav || !button || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollTo({ left: button.offsetLeft - nav.clientWidth / 2 + button.offsetWidth / 2, behavior: 'smooth' });
+});
+const jump = (id: string, behavior: ScrollBehavior = 'smooth') => {
+    current.value = id;
+    document.getElementById(id)?.scrollIntoView({ behavior, block: 'start' });
+};
 
 useHead({ title: 'Settings' });
 </script>
