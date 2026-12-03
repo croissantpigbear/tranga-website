@@ -15,14 +15,39 @@ export interface MangaFacets {
 export type RatingFilterValue = NonNullable<MangaFacets['rating']> | 'unknown';
 
 export type DownloadingFilterValue = 'yes' | 'no';
+export type ProgressFilterValue = 'complete' | 'waiting' | 'none';
+export type UpdatedFilterValue = 'week' | 'month' | 'stale';
+export type TypeFilterValue = 'manga' | 'manhwa' | 'manhua' | 'other';
+export type WarningFilterValue = 'dropped' | 'licensed';
+
+/** Facts the API gives for every series (GET v2/Manga/FilterFacts) */
+export interface FilterFacts {
+    year?: number | null;
+    originalLanguage?: string | null;
+    chapters: number;
+    downloaded: number;
+    lastNewChapterUtc?: string | null;
+}
 
 export interface MangaFilter {
     /** Tranga release status (any of) */
     statuses: string[];
     /** Whether a website is set to download the series (any of) */
     downloading: DownloadingFilterValue[];
-    /** Translation looks dropped */
-    translation: 'dropped'[];
+    /** Warnings (any of): translation looks dropped, officially licensed in English. (Named "translation" for old links.) */
+    translation: WarningFilterValue[];
+    /** Started in or after this year */
+    yearFrom: number | null;
+    /** Started in or before this year */
+    yearTo: number | null;
+    /** Downloading from one of these websites */
+    websites: string[];
+    /** Download progress (any of) */
+    progress: ProgressFilterValue[];
+    /** When a new chapter was last found (any of) */
+    updated: UpdatedFilterValue[];
+    /** Manga / manhwa / manhua (any of) */
+    types: TypeFilterValue[];
     /** Content rating (any of) */
     ratings: RatingFilterValue[];
     /** any of */
@@ -35,11 +60,42 @@ export interface MangaFilter {
     genres: string[];
 }
 
-export const emptyMangaFilter = (): MangaFilter => ({ statuses: [], downloading: [], translation: [], ratings: [], writers: [], artists: [], publishers: [], genres: [] });
+export const emptyMangaFilter = (): MangaFilter => ({
+    statuses: [],
+    downloading: [],
+    translation: [],
+    yearFrom: null,
+    yearTo: null,
+    websites: [],
+    progress: [],
+    updated: [],
+    types: [],
+    ratings: [],
+    writers: [],
+    artists: [],
+    publishers: [],
+    genres: [],
+});
 
 export function activeFilterCount(f: MangaFilter): number {
-    return (Object.values(f) as (string[] | undefined)[]).reduce((n, v) => n + (v?.length ?? 0), 0);
+    return (Object.values(f) as unknown[]).reduce<number>(
+        (n, v) => n + (Array.isArray(v) ? v.length : typeof v === 'number' ? 1 : 0),
+        0
+    );
 }
+
+/** True if the filter uses the facts the API gives for every series (year, progress, last new chapter, type) */
+export function filterNeedsFacts(f: MangaFilter): boolean {
+    return f.yearFrom != null || f.yearTo != null || !!(f.progress?.length || f.updated?.length || f.types?.length);
+}
+
+/** Manga (Japanese), manhwa (Korean), manhua (Chinese), from the original language */
+export function typeOf(language?: string | null): TypeFilterValue {
+    const l = (language ?? '').toLowerCase();
+    return l.startsWith('ja') ? 'manga' : l.startsWith('ko') ? 'manhwa' : l.startsWith('zh') ? 'manhua' : 'other';
+}
+
+const DAY = 24 * 60 * 60 * 1000;
 
 /** A series is downloading when at least one of its websites is set to download it */
 export const isDownloading = (m: { mangaConnectorIds?: { useForDownload: boolean }[] | null }) =>
@@ -83,14 +139,37 @@ const hasAll = (have: string[], wanted: string[]) => {
  * Manga whose facets aren't indexed yet fail facet-based filters.
  */
 export function mangaMatchesFilter(
-    m: { releaseStatus?: string | null; mangaConnectorIds?: { useForDownload: boolean }[] | null },
+    m: { releaseStatus?: string | null; mangaConnectorIds?: { mangaConnectorName: string; useForDownload: boolean }[] | null },
     facets: MangaFacets | undefined,
     f: MangaFilter,
-    flags: { translationDropped?: boolean } = {}
+    flags: { translationDropped?: boolean; licensed?: boolean; facts?: FilterFacts } = {}
 ): boolean {
     if (f.statuses.length && !f.statuses.includes(m.releaseStatus ?? '')) return false;
-    if (f.translation?.length && !flags.translationDropped) return false;
+    if (f.translation?.length && !((f.translation.includes('dropped') && flags.translationDropped) || (f.translation.includes('licensed') && flags.licensed)))
+        return false;
     if (f.downloading?.length && !f.downloading.includes(isDownloading(m) ? 'yes' : 'no')) return false;
+    if (f.websites?.length && !(m.mangaConnectorIds ?? []).some((id) => id.useForDownload && f.websites.includes(id.mangaConnectorName)))
+        return false;
+    if (filterNeedsFacts(f)) {
+        const x = flags.facts;
+        if (!x) return false;
+        // Series without a known year don't pass a year filter
+        if (f.yearFrom != null && !(x.year && x.year >= f.yearFrom)) return false;
+        if (f.yearTo != null && !(x.year && x.year <= f.yearTo)) return false;
+        if (f.progress?.length) {
+            const progress: ProgressFilterValue = x.downloaded === 0 ? 'none' : x.downloaded >= x.chapters ? 'complete' : 'waiting';
+            if (!f.progress.includes(progress)) return false;
+        }
+        if (f.updated?.length) {
+            const age = x.lastNewChapterUtc ? Date.now() - Date.parse(x.lastNewChapterUtc) : Infinity;
+            const ok =
+                (f.updated.includes('week') && age <= 7 * DAY) ||
+                (f.updated.includes('month') && age <= 30 * DAY) ||
+                (f.updated.includes('stale') && age > 180 * DAY);
+            if (!ok) return false;
+        }
+        if (f.types?.length && !f.types.includes(typeOf(x.originalLanguage))) return false;
+    }
     if (!filterNeedsFacets(f)) return true;
     if (!facets) return false;
     if (f.ratings.length && !f.ratings.includes(facets.rating ?? 'unknown')) return false;

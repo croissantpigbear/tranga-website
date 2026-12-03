@@ -43,8 +43,10 @@ Fork of <a href="https://github.com/C9Glax/tranga-website">C9Glax/tranga-website
 - **Library picker:** with more than one download folder (e.g. Shounen and Josei), show one library at a time, all of
   them, or series without a library. Remembered in this browser.
 - **Search** by title, including alternative titles ("Rent-A-Girlfriend" finds "Kanojo, Okarishimasu").
-- **Filter** by status, downloading or not (to find series added by accident), translation probably dropped, age rating,
-  genre, writer, artist or publisher. Sort A–Z with a jump bar. Switch between list and cover view.
+- **Filter** by status, downloading or not (to find series added by accident), the website it downloads from, download
+  progress (everything downloaded / chapters waiting / nothing yet), year started, when a new chapter last came,
+  type (manga, manhwa, manhua), warnings (translation probably dropped, officially licensed), age rating, genre, writer,
+  artist or publisher. Sort A–Z with a jump bar. Switch between list and cover view.
 - Badges on covers and rows for series officially licensed in English or whose translation looks dropped.
 - Adult covers can be blurred (Settings → Appearance).
 - **Select** several series to check them for new chapters, **move them to another library** (their folders, chapters and

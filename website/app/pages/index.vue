@@ -84,7 +84,7 @@
         <MangaFilterPanel
             v-if="filterOpen"
             v-model="filter"
-            :options="libraryIndex.options.value"
+            :options="{ ...libraryIndex.options.value, websites: downloadWebsites }"
             :progress="libraryIndex.progress"
             class="min-md:mx-4 max-md:mx-0 mt-2 mr-7" />
         <div v-if="!filtering && manga?.length && libraryManga.length === 0" class="flex flex-col items-center gap-2 py-16 text-muted text-sm">
@@ -205,6 +205,22 @@ watch([searching, () => manga.value?.length], loadAltTitles, { immediate: true }
 const filtering = computed(() => filterCount.value > 0 || searching.value);
 const libraryIndex = useLibraryIndex();
 const translationWatch = useTranslationWatch();
+const licenseWatch = useLicenseWatch();
+// Year, type, chapter counts, last new chapter: loaded once the filters are opened, refreshed with the list
+const filterFacts = useFilterFacts();
+watch(
+    [() => filterOpen.value || filterNeedsFacts(filter.value), manga],
+    ([needed]) => {
+        if (needed) filterFacts.load(true);
+    },
+    { immediate: true }
+);
+// Websites series are downloading from (for the "Downloading from" filter)
+const downloadWebsites = computed(() =>
+    [...new Set((manga.value ?? []).flatMap((m) => (m.mangaConnectorIds ?? []).filter((id) => id.useForDownload).map((id) => id.mangaConnectorName)))].sort(
+        (a, b) => a.localeCompare(b)
+    )
+);
 
 // Links like /?translation=dropped (from Settings) open with that filter
 const route = useRoute();
@@ -276,6 +292,8 @@ const filteredManga = computed(() =>
                   (filterCount.value === 0 ||
                       mangaMatchesFilter(m, libraryIndex.facets.get(m.key), filter.value, {
                           translationDropped: translationWatch.dropped.value.has(m.key),
+                          licensed: !!licenseWatch.byManga.value.get(m.key)?.officialUrl,
+                          facts: filterFacts.facts.value?.[m.key],
                       }))
           )
         : libraryManga.value

@@ -23,7 +23,70 @@
                     icon="i-lucide-cloud-download"
                     class="w-full" />
             </UFormField>
-            <UFormField label="Translation">
+            <UFormField label="Downloading from" hint="any of">
+                <USelectMenu
+                    v-model="filter.websites"
+                    :items="options.websites"
+                    multiple
+                    placeholder="Any website"
+                    icon="i-lucide-globe"
+                    class="w-full" />
+            </UFormField>
+            <UFormField label="Download progress" hint="any of">
+                <USelectMenu
+                    v-model="filter.progress"
+                    :items="progressItems"
+                    value-key="value"
+                    multiple
+                    :search-input="false"
+                    placeholder="Any"
+                    icon="i-lucide-hard-drive-download"
+                    class="w-full" />
+            </UFormField>
+            <UFormField label="Year started" hint="series without a known year are left out">
+                <div class="flex flex-row items-center gap-2">
+                    <UInputNumber
+                        :model-value="filter.yearFrom ?? undefined"
+                        :min="1900"
+                        :max="thisYear + 1"
+                        :format-options="{ useGrouping: false }"
+                        placeholder="From"
+                        class="w-full"
+                        @update:model-value="(v) => (filter.yearFrom = Number.isFinite(v) ? (v as number) : null)" />
+                    <span class="text-muted">–</span>
+                    <UInputNumber
+                        :model-value="filter.yearTo ?? undefined"
+                        :min="1900"
+                        :max="thisYear + 1"
+                        :format-options="{ useGrouping: false }"
+                        placeholder="To"
+                        class="w-full"
+                        @update:model-value="(v) => (filter.yearTo = Number.isFinite(v) ? (v as number) : null)" />
+                </div>
+            </UFormField>
+            <UFormField label="Last new chapter" hint="any of">
+                <USelectMenu
+                    v-model="filter.updated"
+                    :items="updatedItems"
+                    value-key="value"
+                    multiple
+                    :search-input="false"
+                    placeholder="Any time"
+                    icon="i-lucide-clock"
+                    class="w-full" />
+            </UFormField>
+            <UFormField label="Type" hint="any of">
+                <USelectMenu
+                    v-model="filter.types"
+                    :items="typeItems"
+                    value-key="value"
+                    multiple
+                    :search-input="false"
+                    placeholder="Manga, manhwa, manhua"
+                    icon="i-lucide-book-open"
+                    class="w-full" />
+            </UFormField>
+            <UFormField label="Warnings" hint="any of">
                 <USelectMenu
                     v-model="filter.translation"
                     :items="translationItems"
@@ -31,7 +94,7 @@
                     multiple
                     :search-input="false"
                     placeholder="Any"
-                    icon="i-lucide-languages"
+                    icon="i-lucide-badge-alert"
                     class="w-full" />
             </UFormField>
             <UFormField label="Age rating" hint="any of">
@@ -108,11 +171,19 @@
 </template>
 
 <script setup lang="ts">
-import type { DownloadingFilterValue, MangaFilter, RatingFilterValue } from '~/utils/mangaFilter';
+import type {
+    DownloadingFilterValue,
+    MangaFilter,
+    ProgressFilterValue,
+    RatingFilterValue,
+    TypeFilterValue,
+    UpdatedFilterValue,
+    WarningFilterValue,
+} from '~/utils/mangaFilter';
 
 const filter = defineModel<MangaFilter>({ required: true });
 const props = defineProps<{
-    options: { writers: string[]; artists: string[]; publishers: string[]; genres: string[] };
+    options: { writers: string[]; artists: string[]; publishers: string[]; genres: string[]; websites: string[] };
     progress: { total: number; done: number; running: boolean };
 }>();
 
@@ -129,8 +200,30 @@ const downloadingItems: { value: DownloadingFilterValue; label: string; icon: st
     { value: 'no', label: 'Not downloading (no website set)', icon: 'i-lucide-cloud-off' },
 ];
 
-const translationItems: { value: 'dropped'; label: string; icon: string }[] = [
-    { value: 'dropped', label: 'Probably dropped by translators', icon: 'i-lucide-languages' },
+const translationItems: { value: WarningFilterValue; label: string; icon: string }[] = [
+    { value: 'dropped', label: 'Translation probably dropped', icon: 'i-lucide-languages' },
+    { value: 'licensed', label: 'Officially licensed in English', icon: 'i-lucide-badge-dollar-sign' },
+];
+
+const thisYear = new Date().getFullYear();
+
+const progressItems: { value: ProgressFilterValue; label: string; icon: string }[] = [
+    { value: 'complete', label: 'Everything downloaded', icon: 'i-lucide-circle-check' },
+    { value: 'waiting', label: 'Chapters waiting', icon: 'i-lucide-hourglass' },
+    { value: 'none', label: 'Nothing downloaded yet', icon: 'i-lucide-circle-dashed' },
+];
+
+const updatedItems: { value: UpdatedFilterValue; label: string }[] = [
+    { value: 'week', label: 'In the last 7 days' },
+    { value: 'month', label: 'In the last 30 days' },
+    { value: 'stale', label: 'Not for 6 months or more' },
+];
+
+const typeItems: { value: TypeFilterValue; label: string }[] = [
+    { value: 'manga', label: 'Manga (Japanese)' },
+    { value: 'manhwa', label: 'Manhwa (Korean)' },
+    { value: 'manhua', label: 'Manhua (Chinese)' },
+    { value: 'other', label: 'Other / unknown' },
 ];
 
 const ratingItems: { value: RatingFilterValue; label: string }[] = [
