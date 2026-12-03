@@ -74,10 +74,12 @@ Fork of <a href="https://github.com/C9Glax/tranga-website">C9Glax/tranga-website
 ### Activity
 
 - **History:** what Tranga has done (downloads, chapter checks, covers, details, file moves).
+- The sections are in a menu on the left that stays in view as you scroll.
 - **Download queue:**
-  - Series waiting to download, in order. Move a series up, pause it, or **pause all** downloads.
+  - Series waiting to download, one list per website, in download order, with a progress bar for each chapter downloading now.
+  - **Download order:** Manual (first added first), alphabetical, fewest chapters left or most chapters left. Move a series up, pause it, or **pause all** downloads.
   - **Failed chapters** are listed at the top with the reason and the next try. Retry one or all, and choose whether to be notified when Tranga gives up on one.
-- **Running now:** jobs in progress, queued, and on a schedule, in plain English.
+- **All jobs:** everything Tranga is doing, not just downloads (chapter checks, covers, details, file moves), what's waiting, and the scheduled jobs, in plain English.
 - **Logs:** live log lines with a level filter. **Download** saves them to a file to share when asking for help.
 
 ### More websites (FMD2)

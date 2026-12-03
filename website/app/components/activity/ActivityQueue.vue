@@ -88,6 +88,18 @@
                                 <span v-if="item.entry.nextChapter" class="text-dimmed">· from Ch. {{ item.entry.nextChapter }}</span>
                                 <span v-if="item.others.length" class="text-dimmed">· also from {{ item.others.join(', ') }}</span>
                             </div>
+                            <!-- Chapters downloading now, from this website -->
+                            <div
+                                v-for="job in downloadsOf(item.entry.mangaId, g.website)"
+                                :key="job.key"
+                                class="flex flex-row flex-wrap items-center gap-x-2 gap-y-0.5 text-xs max-w-xl">
+                                <span class="shrink-0 font-medium">Ch. {{ job.chapterNumber }}</span>
+                                <UProgress
+                                    :model-value="job.progress != null ? Math.round(job.progress * 100) : null"
+                                    size="sm"
+                                    class="grow min-w-24 basis-24" />
+                                <span class="shrink-0 text-muted">{{ job.progressDescription ?? 'Starting' }}</span>
+                            </div>
                         </div>
                         <div class="flex flex-row items-center gap-0.5 shrink-0">
                             <UTooltip :text="item.entry.paused ? 'Resume this series' : 'Pause this series'">
@@ -168,6 +180,30 @@ const SORTS: { value: QueueSort; label: string; hint: string }[] = [
 ];
 
 const props = defineProps<{ active: boolean }>();
+
+// Progress of the chapters downloading now (the same jobs as under "All jobs")
+interface DownloadJob {
+    key: string;
+    type: string;
+    state: string;
+    mangaId?: string | null;
+    chapterNumber?: string | null;
+    source?: string | null;
+    progress?: number | null;
+    progressDescription?: string | null;
+}
+const downloads = ref<DownloadJob[]>([]);
+async function loadDownloads() {
+    try {
+        const jobs = await api.call<DownloadJob[]>('v2/Activity/Workers');
+        downloads.value = jobs.filter((j) => j.type === 'DownloadChapterFromMangaconnectorWorker' && j.state === 'Running' && j.mangaId);
+    } catch {
+        downloads.value = []; // older API: no progress bars
+    }
+}
+/** Downloads of a series from a website (or from any website, if the job doesn't say which) */
+const downloadsOf = (mangaId: string, website: string) =>
+    downloads.value.filter((j) => j.mangaId === mangaId && (!j.source || j.source === website));
 const emit = defineEmits<{ count: [series: number]; failed: [chapters: number]; paused: [all: boolean] }>();
 const api = useTrangaApi();
 const toast = useToast();
@@ -226,13 +262,17 @@ async function load() {
             })
             .catch(() => (pausedAll.value = undefined));
         emit('count', entries.value.length);
+        // Progress bars only matter while the queue is open and something is downloading
+        if (props.active && entries.value.some((e) => e.downloading)) await loadDownloads();
+        else downloads.value = [];
     } catch (e) {
         if (api.statusOf(e) === 404 || api.statusOf(e) === 405) {
             supported.value = false;
             return;
         }
     }
-    timer = setTimeout(load, props.active ? 5000 : 30000);
+    // Quicker while chapters are downloading, so the progress bars move
+    timer = setTimeout(load, !props.active ? 30000 : downloads.value.length ? 2000 : 5000);
 }
 watch(
     () => props.active,

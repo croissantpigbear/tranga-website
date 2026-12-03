@@ -83,15 +83,16 @@ const tabs = computed(() => [
         badge: failedCount.value ? `${failedCount.value} failed` : pausedAll.value ? 'Paused' : queueCount.value || undefined,
         badgeColor: failedCount.value ? ('error' as const) : pausedAll.value ? ('warning' as const) : ('primary' as const),
         description:
-            'Series waiting to download, one list per website, in download order. Sort the order, or move a series up to download it sooner. Failed chapters are listed first.',
+            'Series waiting to download, one list per website, in download order, with the progress of chapters downloading now. Sort the order, or move a series up to download it sooner. Failed chapters are listed first.',
     },
     {
         value: 'jobs' as Tab,
-        label: 'Running now',
+        label: 'All jobs',
         icon: 'i-lucide-cpu',
-        badge: runningCount.value || undefined,
+        badge: runningCount.value ? `${runningCount.value} running` : undefined,
         badgeColor: 'primary' as const,
-        description: 'Jobs running or queued right now, and the jobs Tranga runs on a schedule.',
+        description:
+            'Everything Tranga is doing, not just downloads: chapter checks, covers, metadata, file moves and clean-ups. What is running now, what is waiting, and the jobs Tranga runs on a schedule.',
     },
     {
         value: 'logs' as Tab,

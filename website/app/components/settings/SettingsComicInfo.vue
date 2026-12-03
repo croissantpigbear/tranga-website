@@ -225,7 +225,7 @@ async function runRecentNow() {
         await api.call('v2/TaskSchedules/RewriteRecentComicInfoWorker/RunNow', { method: 'POST' });
         toast.add({
             title: 'Updating recent chapters',
-            description: 'It runs in the background; see Activity → Running now.',
+            description: 'It runs in the background; see Activity → All jobs.',
             color: 'success',
             icon: 'i-lucide-play',
         });
