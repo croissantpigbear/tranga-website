@@ -59,7 +59,8 @@
                         variant="soft"
                         color="secondary"
                         icon="i-lucide-book-open-text"
-                        trailing-icon="i-lucide-external-link">
+                        trailing-icon="i-lucide-external-link"
+                        :title="l.exact ? 'Opens this series' : 'This series wasn\'t found there yet (it appears after the server scans the downloaded chapters)'">
                         {{ l.label }}
                     </UButton>
                 </div>
@@ -151,12 +152,33 @@ const extraGenres = computed(() => {
 
 // "Read in Komga" / "Open Kavita" for connected library servers
 const { data: libraryConnectors } = useApi('/v2/LibraryConnector', { key: FetchKeys.Libraries.All, lazy: true, server: false });
-const readLinks = computed(() =>
-    (libraryConnectors.value ?? []).map((c) => {
-        const base = c.baseUrl.replace(/\/+$/, '');
-        return c.type === 'Komga'
-            ? { label: 'Find in Komga', url: `${base}/search?q=${encodeURIComponent(props.manga?.name ?? '')}` }
-            : { label: `Open ${c.type}`, url: base };
-    })
+// The API looks the series up in Kavita, so "Open in Kavita" goes straight to it. Until that answer arrives (or if it
+// fails), the buttons open the server's home page / a search.
+interface ReadLink { type: string; label: string; url: string; exact: boolean }
+const exactLinks = ref<ReadLink[] | null>(null);
+const trangaApi = useTrangaApi();
+watch(
+    () => [props.manga?.key, (libraryConnectors.value ?? []).length] as const,
+    async ([key, count]) => {
+        exactLinks.value = null;
+        if (!key || !count) return;
+        try {
+            const links = await trangaApi.call<ReadLink[]>(`v2/ReadLinks/${encodeURIComponent(key)}`);
+            if (props.manga?.key === key) exactLinks.value = links;
+        } catch {
+            /* keep the fallback links */
+        }
+    },
+    { immediate: true }
+);
+const readLinks = computed(
+    () =>
+        exactLinks.value ??
+        (libraryConnectors.value ?? []).map((c) => {
+            const base = c.baseUrl.replace(/\/+$/, '');
+            return c.type === 'Komga'
+                ? { label: 'Find in Komga', url: `${base}/search?q=${encodeURIComponent(props.manga?.name ?? '')}`, exact: false }
+                : { label: `Open ${c.type}`, url: base, exact: false };
+        })
 );
 </script>
